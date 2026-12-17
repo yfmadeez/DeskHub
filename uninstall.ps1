@@ -10,5 +10,7 @@ $desk = [Environment]::GetFolderPath('Desktop'); $startup = [Environment]::GetFo
 foreach ($f in (Join-Path $desk 'Screen OFF.lnk'), (Join-Path $desk 'Screen ON.lnk'), (Join-Path $startup 'Screen privacy hotkeys.lnk'), (Join-Path $dir 'Go Dark.lnk'), (Join-Path $dir 'dark.flag')) {
     if (Test-Path $f) { Remove-Item $f -Force }
 }
-Write-Host 'Removed: scheduled task, shortcuts, hotkeys. Unpin "Go Dark" from the taskbar yourself if you pinned it.'
+$sm = Join-Path ([Environment]::GetFolderPath('Programs')) 'Screen Privacy'
+if (Test-Path $sm) { Remove-Item $sm -Recurse -Force }
+Write-Host 'Removed: scheduled task, desktop and Start menu shortcuts, hotkeys. Unpin "Go Dark" from the taskbar yourself if you pinned it.'
 Write-Host 'You can now delete this folder.'

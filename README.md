@@ -32,7 +32,10 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
    - asks whether to install AutoHotkey v2, if needed (answer **N** to skip and use Windows hotkeys instead)
    - asks you to **pick your own hotkeys**. Press Enter to keep the defaults, but choosing your own is recommended: the defaults are public (they're in this README), so anyone who knows them could turn your screen back on.
    - creates the hotkeys, the desktop shortcuts and the automatic-restore task
-3. Optional: right-click **Go Dark** in the folder → **Pin to taskbar**. On Windows 11 this may be under *Show more options*.
+   - adds **Go Dark** and **Screen ON** to the Start menu
+   - offers to open the folder with **Go Dark** selected, so you can right-click it → **Pin to taskbar** (on Windows 11 this may be under *Show more options*). Windows doesn't let installers pin to the taskbar themselves.
+
+If AutoHotkey can't be downloaded or installed (no internet, blocked site, no permission), the installer carries on with Windows hotkeys.
 
 If Windows warns you that the files came from the internet, click **More info → Run anyway**.
 
@@ -42,7 +45,7 @@ You can run `install.bat` again at any time, for example after changing settings
 
 | What | How |
 |---|---|
-| Go dark | `Ctrl+Alt+F` (or your own key combination), the **Go Dark** taskbar button, or the **Screen OFF** desktop shortcut |
+| Go dark | `Ctrl+Alt+F` (or your own key combination), the **Go Dark** taskbar button, **Go Dark** in the Start menu, or the **Screen OFF** desktop shortcut |
 | Screen back on | `Ctrl+Alt+O` (or your own key combination) or the **Screen ON** desktop shortcut |
 | Automatic | Locking, unlocking or signing in turns the screen back on |
 | Badge | Drag to move · ✕ to hide until the next dark period · tray menu → *Show badge* / *Reset badge position* |

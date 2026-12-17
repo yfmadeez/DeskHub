@@ -77,13 +77,19 @@ if ($mode -eq 'autohotkey') {
     if (-not $ahkExe -and -not $SkipAutoHotkey) {
         Write-Host 'AutoHotkey v2 is not installed. It is optional, but it makes the hotkeys instant'
         Write-Host 'and shows the on-screen "SCREEN DARK" badge. Without it, Windows hotkeys are used.'
-        $answer = if ($Yes) { 'y' } else { Read-Host 'Download and install AutoHotkey v2 from autohotkey.com now? [Y/N]' }
+        Write-Host ''
+        Write-Host '>>> QUESTION: Download and install AutoHotkey v2 from autohotkey.com now? Type Y or N, then Enter.' -ForegroundColor Yellow
+        $answer = if ($Yes) { 'y' } else { Read-Host '[Y/N]' }
         if ($answer -match '^[Yy]') {
-            $setup = Join-Path $env:TEMP 'ahk-v2-setup.exe'
-            Invoke-WebRequest 'https://www.autohotkey.com/download/ahk-v2.exe' -OutFile $setup -UseBasicParsing
-            Write-Host 'Starting the AutoHotkey installer - follow its steps, then come back here.'
-            Start-Process $setup -Wait
-            Remove-Item $setup -Force -ErrorAction SilentlyContinue
+            try {
+                $setup = Join-Path $env:TEMP 'ahk-v2-setup.exe'
+                Invoke-WebRequest 'https://www.autohotkey.com/download/ahk-v2.exe' -OutFile $setup -UseBasicParsing
+                Write-Host 'Starting the AutoHotkey installer - follow its steps, then come back here.'
+                Start-Process $setup -Wait
+                Remove-Item $setup -Force -ErrorAction SilentlyContinue
+            } catch {
+                Write-Host "Could not download or install AutoHotkey: $($_.Exception.Message)" -ForegroundColor Yellow
+            }
             $ahkExe = Find-AutoHotkey
         }
     }
@@ -108,7 +114,9 @@ function Ask-Hotkey($label, $name, $default) {
     }
 }
 if ($mode -ne 'none') {
-    Write-Host 'Pick your own key combinations. The defaults are public (they are in the README),'
+    Write-Host ''
+    Write-Host '>>> QUESTION: Pick your own key combinations (or press Enter to keep the defaults).' -ForegroundColor Yellow
+    Write-Host 'The defaults are public (they are in the README),'
     Write-Host 'so choosing your own keeps anyone else from knowing how to turn your screen back on.'
     while ($true) {
         $darkKey = Ask-Hotkey 'Go dark' 'HotkeyDark' 'Ctrl+Alt+F'
@@ -194,7 +202,24 @@ if ($triggers.Count -gt 0) {
 }
 
 # ---------------------------------------------------------------------------
+Step 'Start menu and taskbar'
+try {
+    $startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Screen Privacy'
+    New-Item -ItemType Directory -Path $startMenu -Force | Out-Null
+    New-Shortcut (Join-Path $startMenu 'Go Dark.lnk')   'Screen OFF.bat' '' "$env:WINDIR\System32\imageres.dll,96"
+    New-Shortcut (Join-Path $startMenu 'Screen ON.lnk') 'Screen ON.bat'  '' ''
+    Write-Host 'Added "Go Dark" and "Screen ON" to the Start menu (type "Go Dark" in Start).'
+} catch {
+    Write-Host "Could not add Start menu shortcuts: $($_.Exception.Message)" -ForegroundColor Yellow
+}
+Write-Host ''
+Write-Host 'Windows does not let installers pin to the taskbar, but it takes one click.'
+Write-Host '>>> QUESTION: Open the folder with "Go Dark" selected so you can pin it? Type Y or N, then Enter.' -ForegroundColor Yellow
+$pin = if ($Yes) { 'n' } else { Read-Host '[Y/N]' }
+if ($pin -match '^[Yy]') {
+    Start-Process explorer.exe -ArgumentList "/select,`"$dir\Go Dark.lnk`""
+    Write-Host 'Right-click "Go Dark" > Pin to taskbar (on Windows 11 it may be under "Show more options").'
+}
+
 Step 'Done'
-Write-Host 'Desktop shortcuts: "Screen OFF" and "Screen ON".'
-Write-Host 'Taskbar button: right-click "Go Dark" in this folder > Pin to taskbar'
-Write-Host '(on Windows 11 it may be under "Show more options").'
+Write-Host 'Desktop shortcuts: "Screen OFF" and "Screen ON". Start menu: "Go Dark", "Screen ON".'
