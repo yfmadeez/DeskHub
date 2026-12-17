@@ -134,6 +134,8 @@ Double-click **`uninstall.bat`**. It turns the screen back on, then removes the 
 
 ## Credits
 
+- Created by [yfmadeez](https://github.com/yfmadeez): the idea, the requirements, and all the testing on a real office PC over AnyDesk.
+- Built with [Claude](https://claude.ai) by Anthropic, which wrote the scripts, the installer and this README together with yfmadeez.
 - [ControlMyMonitor](https://www.nirsoft.net/utils/control_my_monitor.html) by NirSoft (freeware; downloaded by the installer, not included here)
 - [AutoHotkey](https://www.autohotkey.com) (optional)
 
