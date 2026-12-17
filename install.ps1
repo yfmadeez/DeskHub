@@ -94,6 +94,33 @@ if ($mode -eq 'autohotkey') {
     }
 }
 
+# Let the user pick their own key combinations (so they aren't the published defaults)
+function Test-Hotkey($k) { return $k -match '^(?i)((Ctrl|Alt|Shift|Win)\+){1,3}([A-Z0-9]|F([1-9]|1[0-9]|2[0-4]))$' -and $k -match '(?i)\b(Ctrl|Alt|Win)\b' }
+function Ask-Hotkey($label, $name, $default) {
+    $current = Get-Cfg $name $default
+    if ($Yes) { return $current }
+    while ($true) {
+        $k = Read-Host "  $label hotkey (Enter = keep $current)"
+        if ($k -eq '') { return $current }
+        $k = ($k -replace '\s', '')
+        if (Test-Hotkey $k) { return $k }
+        Write-Host '  Use a format like Ctrl+Alt+K or Ctrl+Shift+F9 (needs Ctrl, Alt or Win).' -ForegroundColor Yellow
+    }
+}
+if ($mode -ne 'none') {
+    Write-Host 'Pick your own key combinations. The defaults are public (they are in the README),'
+    Write-Host 'so choosing your own keeps anyone else from knowing how to turn your screen back on.'
+    while ($true) {
+        $darkKey = Ask-Hotkey 'Go dark' 'HotkeyDark' 'Ctrl+Alt+F'
+        $onKey   = Ask-Hotkey 'Screen on' 'HotkeyOn' 'Ctrl+Alt+O'
+        if ($darkKey -ne $onKey) { break }
+        Write-Host '  The two hotkeys must be different.' -ForegroundColor Yellow
+    }
+    Set-Cfg 'HotkeyDark' $darkKey
+    Set-Cfg 'HotkeyOn' $onKey
+    $cfg = Read-Config
+}
+
 $desk    = [Environment]::GetFolderPath('Desktop')
 $startup = [Environment]::GetFolderPath('Startup')
 $ahkLnk  = Join-Path $startup 'Screen privacy hotkeys.lnk'

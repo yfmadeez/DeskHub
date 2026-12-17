@@ -9,7 +9,7 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
 ## Features
 
 - **Full blackout:** puts the monitor panel in standby. You can choose dim-only instead.
-- **Hotkeys:** `Ctrl+Alt+F` goes dark and `Ctrl+Alt+O` turns the screen back on. You can change both.
+- **Hotkeys you choose:** the installer asks for your own key combinations (the defaults are `Ctrl+Alt+F` for dark and `Ctrl+Alt+O` for on).
 - **Automatic restore:** the screen comes back on when the PC is locked, unlocked or signed in to.
 - **Keep dark:** if someone wakes the monitor with its buttons, it goes dark again within a few seconds, with an optional pop-up alert and log.
 - **On-screen badge:** a small "● SCREEN DARK" badge shows *you* (through the remote session) that the monitor is really off. You can drag it, close it with ✕, and it remembers where you put it.
@@ -30,6 +30,7 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
    - downloads ControlMyMonitor from nirsoft.net, if it isn't there yet
    - checks that your monitor answers DDC/CI
    - asks whether to install AutoHotkey v2, if needed (answer **N** to skip and use Windows hotkeys instead)
+   - asks you to **pick your own hotkeys**. Press Enter to keep the defaults, but choosing your own is recommended: the defaults are public (they're in this README), so anyone who knows them could turn your screen back on.
    - creates the hotkeys, the desktop shortcuts and the automatic-restore task
 3. Optional: right-click **Go Dark** in the folder → **Pin to taskbar**. On Windows 11 this may be under *Show more options*.
 
@@ -41,8 +42,8 @@ You can run `install.bat` again at any time, for example after changing settings
 
 | What | How |
 |---|---|
-| Go dark | `Ctrl+Alt+F`, the **Go Dark** taskbar button, or the **Screen OFF** desktop shortcut |
-| Screen back on | `Ctrl+Alt+O` or the **Screen ON** desktop shortcut |
+| Go dark | `Ctrl+Alt+F` (or your own key combination), the **Go Dark** taskbar button, or the **Screen OFF** desktop shortcut |
+| Screen back on | `Ctrl+Alt+O` (or your own key combination) or the **Screen ON** desktop shortcut |
 | Automatic | Locking, unlocking or signing in turns the screen back on |
 | Badge | Drag to move · ✕ to hide until the next dark period · tray menu → *Show badge* / *Reset badge position* |
 
@@ -70,7 +71,7 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 | Setting | Default | Meaning |
 |---|---|---|
 | `Hotkeys` | `autohotkey` | `autohotkey` (instant, also runs the badge), `windows` (built-in shortcut hotkeys, no extra software, can lag a second or two), or `none`. **Re-run install.** |
-| `HotkeyDark` | `Ctrl+Alt+F` | Key combination for going dark. Modifiers: `Ctrl`, `Alt`, `Shift`, `Win` (`Win` with AutoHotkey only). |
+| `HotkeyDark` | `Ctrl+Alt+F` | Key combination for going dark, for example `Ctrl+Alt+K` or `Ctrl+Shift+F9`. Must include `Ctrl`, `Alt` or `Win`. Modifiers: `Ctrl`, `Alt`, `Shift`, `Win` (`Win` with AutoHotkey only). The installer asks for it. With AutoHotkey, double-click `hotkeys.ahk` to apply a change; with Windows hotkeys, re-run install. |
 | `HotkeyOn` | `Ctrl+Alt+O` | Key combination for turning the screen back on. |
 
 ### Automatic restore (re-run install)
