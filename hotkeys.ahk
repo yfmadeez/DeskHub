@@ -58,12 +58,18 @@ GoOn(*) {
 }
 
 CheckMonitor() {
+    ; Only our own dark mode counts: if it wasn't turned on (no dark.flag), the monitor being
+    ; off is just Windows' normal display sleep, so no badge (and no need to ask the monitor).
+    if !FileExist(Dir "\dark.flag") {
+        SetState(false)
+        return
+    }
     cmm := '"' Dir '\ControlMyMonitor.exe" /GetValue "' MonitorName '" '
     if StandbyMode {
         ; VCP D6 = power mode: 1 = on, anything else (standby/off/no answer) = dark
         SetState(RunWait(cmm "D6", Dir, "Hide") != 1)
     } else {
-        SetState(FileExist(Dir "\dark.flag") && RunWait(cmm "10", Dir, "Hide") <= DarkBright)
+        SetState(RunWait(cmm "10", Dir, "Hide") <= DarkBright)
     }
 }
 

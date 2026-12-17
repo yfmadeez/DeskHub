@@ -98,7 +98,7 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `Indicator` | `1` | Show the badge while the monitor is off. |
+| `Indicator` | `1` | Show the badge while dark mode is on and the monitor confirms it's off. Windows' own display sleep doesn't trigger it. |
 | `IndicatorText` | `SCREEN DARK` | The badge text. |
 | `IndicatorPosition` | `bottom-left` | Default spot: `bottom-left`, `bottom-center`, `bottom-right`, `top-left`, `top-center` or `top-right`. A position you set by dragging overrides it. |
 | `CheckSeconds` | `5` | How often to check whether the monitor is really off. |
