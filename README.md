@@ -134,8 +134,8 @@ Double-click **`uninstall.bat`**. It turns the screen back on, then removes the 
 
 ## Credits
 
-- Created by [yfmadeez](https://github.com/yfmadeez): the idea, the requirements, and all the testing on a real office PC over AnyDesk.
-- Built with [Claude](https://claude.ai) by Anthropic, which wrote the scripts, the installer and this README together with yfmadeez.
+- Created by [yfmadeez](https://github.com/yfmadeez): the idea and most of the design. That includes everything driven by one settings file, the choice between AutoHotkey and Windows hotkeys, the on-screen badge you can drag and close, private hotkeys chosen at install, the logging switch, the push for fast restore with clear feedback, and all the testing on a real office PC over AnyDesk.
+- Built with [Claude](https://claude.ai) by Anthropic. Claude wrote the code, the installer and this README, and contributed the DDC/CI approach with ControlMyMonitor, the automatic restore on lock/unlock, the keep-dark watcher and the timing diagnostics.
 - [ControlMyMonitor](https://www.nirsoft.net/utils/control_my_monitor.html) by NirSoft (freeware; downloaded by the installer, not included here)
 - [AutoHotkey](https://www.autohotkey.com) (optional)
 
