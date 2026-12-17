@@ -68,9 +68,11 @@ SetState(dark) {
         Dismissed := false          ; a new dark period shows the badge again
     IsDark := dark
     A_IconTip := dark ? "Screen privacy: monitor is DARK" : "Screen privacy: monitor is ON"
-    if (ShowBadge && dark && !Dismissed)
+    if (ShowBadge && dark && !Dismissed) {
         ShowBadgeAt()
-    else
+        ; the taskbar and other topmost windows can cover it, so bring it back on top
+        DllCall("SetWindowPos", "Ptr", Badge.Hwnd, "Ptr", -1, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x13)
+    } else
         Badge.Hide()
 }
 
@@ -81,6 +83,8 @@ ShowBadgeAt() {
     Badge.GetPos(, , &w, &h)
     x := IniRead(StateFile, "Badge", "X", "")
     y := IniRead(StateFile, "Badge", "Y", "")
+    if (x != "" && y != "")
+        ClampToWorkArea(&x, &y, w, h)
     if (x = "" || y = "" || !OnScreen(x, y)) {
         MonitorGetWorkArea(MonitorGetPrimary(), &l, &t, &r, &b)
         pos := CfgGet("IndicatorPosition", "bottom-left")
@@ -105,7 +109,9 @@ ShowBadgeAgain(*) {
 SaveBadgePos(wParam, lParam, msg, hwnd) {
     if (hwnd != Badge.Hwnd)
         return
-    Badge.GetPos(&x, &y)
+    Badge.GetPos(&x, &y, &w, &h)
+    ClampToWorkArea(&x, &y, w, h)
+    Badge.Move(x, y)
     IniWrite(x, StateFile, "Badge", "X")
     IniWrite(y, StateFile, "Badge", "Y")
 }
@@ -115,6 +121,20 @@ ResetBadgePos(*) {
         FileDelete(StateFile)
     Badge.Hide()
     SetState(IsDark)
+}
+
+; Keep the badge fully inside the usable screen area of the monitor it is on (never on the taskbar)
+ClampToWorkArea(&x, &y, w, h) {
+    x := Integer(x), y := Integer(y)
+    best := MonitorGetPrimary()
+    Loop MonitorGetCount() {
+        MonitorGet(A_Index, &ml, &mt, &mr, &mb)
+        if (x + w // 2 >= ml && x + w // 2 < mr && y + h // 2 >= mt && y + h // 2 < mb)
+            best := A_Index
+    }
+    MonitorGetWorkArea(best, &l, &t, &r, &b)
+    x := Max(l, Min(x, r - w))
+    y := Max(t, Min(y, b - h))
 }
 
 OnScreen(x, y) {
