@@ -14,6 +14,11 @@ global CheckMs := 1000 * Integer(CfgGet("CheckSeconds", "5"))
 global IsDark := false
 global Dismissed := false
 
+if !FileExist(Dir "\ControlMyMonitor.exe") {
+    MsgBox("ControlMyMonitor.exe was not found in:`n" Dir "`n`nRun install.bat in this folder first.", "Screen Privacy", "Icon!")
+    ExitApp
+}
+
 ; ---------- hotkeys ----------
 Hotkey(ToAhkKey(CfgGet("HotkeyDark", "Ctrl+Alt+F")), GoDark)
 Hotkey(ToAhkKey(CfgGet("HotkeyOn", "Ctrl+Alt+O")), GoOn)
