@@ -1,0 +1,14 @@
+<# Screen Privacy - uninstaller. Run via uninstall.bat. Leaves this folder in place. #>
+$ErrorActionPreference = 'Continue'
+$dir = Split-Path -Parent $MyInvocation.MyCommand.Path
+Write-Host 'Turning the screen back on...'
+Start-Process cmd.exe -ArgumentList '/c', "`"$dir\Screen ON.bat`"" -WindowStyle Hidden -Wait
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*keep-dark.bat*' -or ($_.Name -like 'AutoHotkey*' -and $_.CommandLine -like '*hotkeys.ahk*') } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+Unregister-ScheduledTask -TaskName 'Screen Privacy - restore' -Confirm:$false -ErrorAction SilentlyContinue
+$desk = [Environment]::GetFolderPath('Desktop'); $startup = [Environment]::GetFolderPath('Startup')
+foreach ($f in (Join-Path $desk 'Screen OFF.lnk'), (Join-Path $desk 'Screen ON.lnk'), (Join-Path $startup 'Screen privacy hotkeys.lnk'), (Join-Path $dir 'Go Dark.lnk'), (Join-Path $dir 'dark.flag')) {
+    if (Test-Path $f) { Remove-Item $f -Force }
+}
+Write-Host 'Removed: scheduled task, shortcuts, hotkeys. Unpin "Go Dark" from the taskbar yourself if you pinned it.'
+Write-Host 'You can now delete this folder.'

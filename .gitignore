@@ -1,0 +1,13 @@
+# Downloaded by install.ps1 (NirSoft freeware, not redistributed here)
+ControlMyMonitor.exe
+ControlMyMonitor.chm
+readme.txt
+# Runtime state and logs
+dark.flag
+saved_brightness.txt
+saved_contrast.txt
+badge-position.ini
+wake-log.txt
+on-timing.log
+Go Dark.lnk
+*.bak

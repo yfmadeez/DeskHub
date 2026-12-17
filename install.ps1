@@ -1,0 +1,173 @@
+<#
+  Screen Privacy - installer. Run via install.bat (double-click). Safe to run again any time.
+  Options:  -Yes            answer "yes" to the AutoHotkey download question
+            -SkipAutoHotkey don't install AutoHotkey; use Windows hotkeys instead
+#>
+param([switch]$Yes, [switch]$SkipAutoHotkey)
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$dir     = Split-Path -Parent $MyInvocation.MyCommand.Path
+$cfgPath = Join-Path $dir 'config.ini'
+$user    = "$env:USERDOMAIN\$env:USERNAME"
+
+function Read-Config {
+    $c = @{}
+    Get-Content $cfgPath | Where-Object { $_ -match '^\s*[^;#\s][^=]*=' } | ForEach-Object {
+        $k, $v = $_ -split '=', 2; $c[$k.Trim()] = $v.Trim()
+    }
+    return $c
+}
+function Get-Cfg($name, $default) { if ($cfg.ContainsKey($name) -and $cfg[$name] -ne '') { $cfg[$name] } else { $default } }
+function Set-Cfg($name, $value) {
+    $text = Get-Content $cfgPath -Raw
+    $text = [regex]::Replace($text, "(?m)^$name=.*$", "$name=$value")
+    Set-Content -Path $cfgPath -Value $text -NoNewline
+}
+function Step($msg) { Write-Host ''; Write-Host "== $msg" -ForegroundColor Cyan }
+
+$cfg = Read-Config
+
+# ---------------------------------------------------------------------------
+Step 'ControlMyMonitor (NirSoft, freeware)'
+$cmm = Join-Path $dir 'ControlMyMonitor.exe'
+if (Test-Path $cmm) {
+    Write-Host 'Already here.'
+} else {
+    Write-Host 'Downloading from https://www.nirsoft.net/utils/control_my_monitor.html ...'
+    $zip = Join-Path $env:TEMP 'controlmymonitor.zip'
+    Invoke-WebRequest 'https://www.nirsoft.net/utils/controlmymonitor.zip' -OutFile $zip -UseBasicParsing
+    Expand-Archive $zip -DestinationPath $dir -Force
+    Remove-Item $zip -Force
+    Write-Host 'Done.'
+}
+Unblock-File $cmm -ErrorAction SilentlyContinue
+
+# Quick check that the monitor answers DDC/CI
+$monitor = Get-Cfg 'Monitor' 'Primary'
+$p = Start-Process $cmm -ArgumentList '/GetValue', "`"$monitor`"", '10' -Wait -PassThru -WindowStyle Hidden
+if ($p.ExitCode -le 0) {
+    Write-Host "Warning: the monitor did not report its brightness. It may not support DDC/CI," -ForegroundColor Yellow
+    Write-Host "or DDC/CI is turned off in the monitor's own menu. Turn it on there and try again." -ForegroundColor Yellow
+} else {
+    Write-Host "Monitor answers DDC/CI (current brightness: $($p.ExitCode))."
+}
+
+# ---------------------------------------------------------------------------
+Step 'Hotkeys'
+function Find-AutoHotkey {
+    $dirs = @()
+    foreach ($key in 'HKCU:\SOFTWARE\AutoHotkey', 'HKLM:\SOFTWARE\AutoHotkey', 'HKLM:\SOFTWARE\WOW6432Node\AutoHotkey') {
+        $d = (Get-ItemProperty $key -ErrorAction SilentlyContinue).InstallDir
+        if ($d) { $dirs += $d }
+    }
+    $dirs += "$env:ProgramFiles\AutoHotkey", "$env:LOCALAPPDATA\Programs\AutoHotkey"
+    foreach ($d in $dirs) {
+        foreach ($exe in 'v2\AutoHotkey64.exe', 'v2\AutoHotkey32.exe', 'v2\AutoHotkey.exe') {
+            $f = Join-Path $d $exe
+            if (Test-Path $f) { return $f }
+        }
+    }
+    return $null
+}
+
+$mode = (Get-Cfg 'Hotkeys' 'autohotkey').ToLower()
+$ahkExe = $null
+if ($mode -eq 'autohotkey') {
+    $ahkExe = Find-AutoHotkey
+    if (-not $ahkExe -and -not $SkipAutoHotkey) {
+        Write-Host 'AutoHotkey v2 is not installed. It is optional, but it makes the hotkeys instant'
+        Write-Host 'and shows the on-screen "SCREEN DARK" badge. Without it, Windows hotkeys are used.'
+        $answer = if ($Yes) { 'y' } else { Read-Host 'Download and install AutoHotkey v2 from autohotkey.com now? [Y/N]' }
+        if ($answer -match '^[Yy]') {
+            $setup = Join-Path $env:TEMP 'ahk-v2-setup.exe'
+            Invoke-WebRequest 'https://www.autohotkey.com/download/ahk-v2.exe' -OutFile $setup -UseBasicParsing
+            Write-Host 'Starting the AutoHotkey installer - follow its steps, then come back here.'
+            Start-Process $setup -Wait
+            Remove-Item $setup -Force -ErrorAction SilentlyContinue
+            $ahkExe = Find-AutoHotkey
+        }
+    }
+    if (-not $ahkExe) {
+        Write-Host 'Using Windows hotkeys instead (Hotkeys=windows saved to config.ini).' -ForegroundColor Yellow
+        Set-Cfg 'Hotkeys' 'windows'
+        $mode = 'windows'
+    }
+}
+
+$desk    = [Environment]::GetFolderPath('Desktop')
+$startup = [Environment]::GetFolderPath('Startup')
+$ahkLnk  = Join-Path $startup 'Screen privacy hotkeys.lnk'
+$ws      = New-Object -ComObject WScript.Shell
+
+function To-WinHotkey($s) {
+    if ($s -match '(?i)\bwin\b') { Write-Host "Note: '$s' uses Win, which Windows shortcut hotkeys can't do - skipped." -ForegroundColor Yellow; return '' }
+    return $s.ToUpper().Replace(' ', '')
+}
+$hkDark = ''; $hkOn = ''
+if ($mode -eq 'windows') {
+    $hkDark = To-WinHotkey (Get-Cfg 'HotkeyDark' 'Ctrl+Alt+F')
+    $hkOn   = To-WinHotkey (Get-Cfg 'HotkeyOn'   'Ctrl+Alt+O')
+}
+function New-Shortcut($path, $bat, $hotkey, $icon) {
+    $s = $ws.CreateShortcut($path)
+    $s.TargetPath = "$env:WINDIR\System32\wscript.exe"
+    $s.Arguments = "`"$dir\run-hidden.vbs`" `"$bat`""
+    $s.WorkingDirectory = $dir
+    $s.Hotkey = $hotkey
+    $s.WindowStyle = 7
+    if ($icon) { $s.IconLocation = $icon }
+    $s.Save()
+}
+New-Shortcut (Join-Path $desk 'Screen OFF.lnk') 'Screen OFF.bat' $hkDark "$env:WINDIR\System32\imageres.dll,96"
+New-Shortcut (Join-Path $desk 'Screen ON.lnk')  'Screen ON.bat'  $hkOn   ''
+New-Shortcut (Join-Path $dir  'Go Dark.lnk')    'Screen OFF.bat' ''      "$env:WINDIR\System32\imageres.dll,96"
+
+# Stop any running copy of hotkeys.ahk before (re)starting or removing it
+Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'AutoHotkey*' -and $_.CommandLine -like '*hotkeys.ahk*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+
+if ($mode -eq 'autohotkey') {
+    $s = $ws.CreateShortcut($ahkLnk)
+    $s.TargetPath = $ahkExe; $s.Arguments = "`"$dir\hotkeys.ahk`""; $s.WorkingDirectory = $dir; $s.Save()
+    Start-Process $ahkExe -ArgumentList "`"$dir\hotkeys.ahk`"" -WorkingDirectory $dir
+    Write-Host "AutoHotkey hotkeys: $(Get-Cfg 'HotkeyDark' 'Ctrl+Alt+F') = dark, $(Get-Cfg 'HotkeyOn' 'Ctrl+Alt+O') = on (start automatically at sign-in)."
+} else {
+    if (Test-Path $ahkLnk) { Remove-Item $ahkLnk -Force }
+    if ($mode -eq 'windows') { Write-Host "Windows hotkeys: $hkDark = dark, $hkOn = on." }
+    else { Write-Host 'No hotkeys (Hotkeys=none). Use the desktop shortcuts.' }
+}
+
+# ---------------------------------------------------------------------------
+Step 'Automatic restore'
+$taskName = 'Screen Privacy - restore'
+$triggers = @()
+$cls = Get-CimClass -Namespace ROOT\Microsoft\Windows\TaskScheduler -ClassName MSFT_TaskSessionStateChangeTrigger
+foreach ($t in @(@('RestoreOnLock', 7), @('RestoreOnUnlock', 8))) {
+    if ((Get-Cfg $t[0] '1') -eq '1') {
+        $tr = New-CimInstance -CimClass $cls -ClientOnly
+        $tr.StateChange = $t[1]; $tr.UserId = $user; $tr.Enabled = $true
+        $triggers += $tr
+    }
+}
+if ((Get-Cfg 'RestoreOnSignIn' '1') -eq '1') { $triggers += New-ScheduledTaskTrigger -AtLogOn -User $user }
+
+Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+if ($triggers.Count -gt 0) {
+    $action    = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$dir\run-hidden.vbs`" `"Screen ON.bat`"" -WorkingDirectory $dir
+    $settings  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive
+    Register-ScheduledTask -TaskName $taskName -Trigger $triggers -Action $action -Settings $settings -Principal $principal | Out-Null
+    $when = @()
+    if ((Get-Cfg 'RestoreOnLock' '1') -eq '1')   { $when += 'lock' }
+    if ((Get-Cfg 'RestoreOnUnlock' '1') -eq '1') { $when += 'unlock' }
+    if ((Get-Cfg 'RestoreOnSignIn' '1') -eq '1') { $when += 'sign-in' }
+    Write-Host "Screen turns back on automatically at: $($when -join ', ')."
+} else {
+    Write-Host 'Automatic restore is off (all Restore* settings are 0).'
+}
+
+# ---------------------------------------------------------------------------
+Step 'Done'
+Write-Host 'Desktop shortcuts: "Screen OFF" and "Screen ON".'
+Write-Host 'Taskbar button: right-click "Go Dark" in this folder > Pin to taskbar'
+Write-Host '(on Windows 11 it may be under "Show more options").'
