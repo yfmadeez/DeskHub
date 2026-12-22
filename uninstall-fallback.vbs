@@ -6,13 +6,16 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 dir = fso.GetParentFolderName(WScript.ScriptFullName)
 
-WScript.Echo "Turning the screen back on..."
-sh.Run "cmd /c """ & dir & "\Screen ON.bat""", 0, True
+If fso.FileExists(dir & "\ControlMyMonitor.exe") Then
+    WScript.Echo "Turning the screen back on..."
+    sh.Run "cmd /c """ & dir & "\Screen ON.bat""", 0, True
+End If
 
 On Error Resume Next
 Set wmi = GetObject("winmgmts:\\.\root\cimv2")
 For Each p In wmi.ExecQuery("SELECT * FROM Win32_Process WHERE CommandLine LIKE '%keep-dark.bat%' OR CommandLine LIKE '%companion.ps1%' OR CommandLine LIKE '%remote-mic.ps1%' OR CommandLine LIKE '%\\print.ps1%' OR CommandLine LIKE '%hotkeys.ahk%'")
-    p.Terminate
+    ' Only what runs from this folder: Screen Privacy may be set up next to DeskHub
+    If InStr(1, p.CommandLine & "", dir & "\", 1) > 0 Then p.Terminate
 Next
 Set svc = CreateObject("Schedule.Service")
 svc.Connect
@@ -22,7 +25,12 @@ Err.Clear
 desk = sh.SpecialFolders("Desktop")
 startup = sh.SpecialFolders("Startup")
 progs = sh.SpecialFolders("Programs") & "\DeskHub"
-For Each f In Array(desk & "\Screen OFF.lnk", desk & "\Screen ON.lnk", startup & "\DeskHub hotkeys.lnk", startup & "\DeskHub companion.lnk", startup & "\DeskHub remote mic.lnk", startup & "\DeskHub print.lnk", dir & "\Go Dark.lnk", dir & "\dark.flag")
+For Each f In Array(desk & "\Screen OFF.lnk", desk & "\Screen ON.lnk")
+    If fso.FileExists(f) Then
+        If InStr(1, sh.CreateShortcut(f).Arguments, dir & "\", 1) > 0 Then fso.DeleteFile f, True
+    End If
+Next
+For Each f In Array(startup & "\DeskHub hotkeys.lnk", startup & "\DeskHub companion.lnk", startup & "\DeskHub remote mic.lnk", startup & "\DeskHub print.lnk", dir & "\Go Dark.lnk", dir & "\dark.flag")
     If fso.FileExists(f) Then fso.DeleteFile f, True
 Next
 For Each p In wmi.ExecQuery("SELECT * FROM Win32_Printer WHERE Name = 'DeskHub'")

@@ -48,27 +48,11 @@ jobs:
           if (Test-Path "$([Environment]::GetFolderPath('Startup'))\DeskHub remote mic.lnk") { throw 'The startup shortcut was left behind' }
   install:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         shell: powershell
     steps:
       - uses: actions/checkout@v5
-      - name: Install over Screen Privacy, then uninstall
-        run: |
-          $startup = [Environment]::GetFolderPath('Startup')
-          $old = "$startup\Screen privacy companion.lnk"
-          Set-Content $old 'stand-in'
-          Register-ScheduledTask 'Screen Privacy - restore' -Action (New-ScheduledTaskAction -Execute 'cmd.exe') | Out-Null
-
-          .\install.ps1 -Yes
-          if (Test-Path $old) { throw 'The old sign-in entry is still there' }
-          if (Get-ScheduledTask 'Screen Privacy - restore' -ErrorAction SilentlyContinue) { throw 'The old task is still there' }
-          Get-ScheduledTask 'DeskHub - restore' | Out-Null
-          if (-not (Test-Path "$startup\DeskHub companion.lnk")) { throw 'The sign-in entry is missing' }
-          Start-Sleep 5
-          if (-not (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*companion.ps1*' })) { throw 'The companion is not running' }
-
-          .\uninstall.ps1
-          if (Get-ScheduledTask 'DeskHub - restore' -ErrorAction SilentlyContinue) { throw 'The task was left behind' }
-          if (Get-ChildItem $startup -Filter 'DeskHub*') { throw 'A sign-in entry was left behind' }
+      - name: Pick what to install, next to and over Screen Privacy
+        run: .\tests\install.tests.ps1
