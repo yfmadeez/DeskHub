@@ -50,6 +50,7 @@ async function until(p, id, re, ms = 30000) {
   await until(win, 'docName', /^Test order\.docx$/);
   assert.match(await win.textContent('#docInfo'), /^3 pages/);
   assert.strictEqual((await win.textContent('#remoteName')).toLowerCase(), os.hostname().toLowerCase());
+  assert.strictEqual(await win.textContent('#localName'), 'Front desk');    // from AnyDesk's log
 
   // On this computer's own printer: two pages on a side, so three pages become two sides
   await win.click('#placeRemote');
@@ -74,6 +75,7 @@ async function until(p, id, re, ms = 30000) {
   const there = await edge.newPage();
   await there.goto(link);
   await until(there, 'status', /^Connected to/);
+  await there.waitForFunction(() => document.getElementById('nameIn').value === 'Front desk');
   await there.fill('#nameIn', 'KIOSK-12');
   await there.press('#nameIn', 'Tab');
   await until(win, 'localName', /^KIOSK-12$/);
