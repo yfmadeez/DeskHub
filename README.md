@@ -17,6 +17,7 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
 - **Nothing extra to install:** everything runs on what comes with Windows. AutoHotkey is supported but optional.
 - **Taskbar button:** a one-click "Go Dark" shortcut to pin.
 - **Fast restore:** brightness comes back the moment the monitor has woken up, with no fixed wait.
+- **Remote mic (optional):** Slack, Zoom and other apps on the office PC can hear you through a web page where you sit, with nothing to install there. See [Remote mic](#remote-mic).
 - **Everything in one settings file:** `config.ini`.
 
 ## Requirements
@@ -35,6 +36,7 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
    - asks you to **pick your own hotkeys**. Press Enter to keep the defaults, but choosing your own is recommended: the defaults are public (they're in this README), so anyone who knows them could turn your screen back on.
    - creates the hotkeys, the desktop shortcuts and the automatic-restore task
    - adds **Go Dark** and **Screen ON** to the Start menu
+   - offers to set up the [remote mic](#remote-mic)
    - offers to open the folder with **Go Dark** selected, so you can right-click it → **Pin to taskbar** (on Windows 11 this may be under *Show more options*). Windows doesn't let installers pin to the taskbar themselves.
 
 If you set `Hotkeys=autohotkey` but AutoHotkey can't be downloaded or installed (no internet, blocked site, no permission), the installer carries on with the built-in mode.
@@ -57,6 +59,25 @@ You can run `install.bat` again at any time, for example after changing settings
 
 **At the office with the screen still dark?** Press `Ctrl+Alt+O`; you don't need to see the screen. Or press `Win+L` and sign in, or use the monitor's own buttons.
 
+## Remote mic
+
+AnyDesk lets you hear the office PC, but doesn't send your microphone to it. Remote Mic does, for any app on that PC (Slack, Zoom, Teams, browsers), not just Chrome.
+
+**Set up once, on the office PC only:** double-click **`install-mic.bat`** (or answer **Y** when `install.bat` asks). It adds a small tray app and offers to install [VB-CABLE](https://vb-audio.com/Cable/), a free virtual cable. Restart the PC afterwards. Then choose **CABLE Output** as the microphone in Slack or any other app.
+
+**Each time:**
+
+1. Connect to the office PC and open **Remote Mic** (Start menu or tray icon).
+2. Click **Copy mic link** and paste the link into a browser where you are sitting. Or scan the QR code with your phone and use the phone as the mic.
+3. Click **Start mic** and allow the microphone.
+
+Where you sit, nothing is installed and there's no sign-in, so this also works on a shared computer that is wiped after each use. Close the page to turn the mic off.
+
+- **The link is a key.** Anyone who has it can connect, so keep it private. Locking the office PC ends the connection and makes a new link. For your own phone or home computer, tick **Keep the same link** and bookmark it.
+- **Use headphones** if people hear an echo.
+- **Privacy:** the sound goes directly between the two computers, encrypted, and is never stored. To find each other they swap a few encrypted messages through [ntfy.sh](https://ntfy.sh), which can't read them, and ask Google's STUN server for their internet address.
+- **Strict networks:** some company or public networks block direct connections. The page tells you if that happens; your phone on mobile data usually still works.
+- **Tray icon:** green = connected, grey = waiting, orange = connecting, red = needs attention.
 ## With or without AutoHotkey
 
 You don't need AutoHotkey. The default **built-in** mode uses only what comes with Windows (PowerShell) and has every feature. The installer picks the best mode that works on your PC:
@@ -87,7 +108,7 @@ Some PCs block extra software or restrict PowerShell. Screen Privacy notices thi
 | The main installer stops with an error | `install.bat` runs the basic installer instead. |
 | The built-in mode stops working later (for example after a policy change) | At the next sign-in, the hotkeys move to Windows hotkeys automatically, and a message says so once. If the built-in mode works again later, it takes the hotkeys back by itself. |
 
-In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. `uninstall.bat` has the same fallback.
+In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) does need PowerShell on the office PC. `uninstall.bat` has the same fallback.
 
 ## Settings (`config.ini`)
 
@@ -138,6 +159,14 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 | `IndicatorPosition` | `bottom-left` | Default spot: `bottom-left`, `bottom-center`, `bottom-right`, `top-left`, `top-center` or `top-right`. A position you set by dragging overrides it. |
 | `CheckSeconds` | `5` | How often to check whether the monitor is really off. |
 
+### Remote mic (takes effect the next time Remote Mic starts)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `MicPage` | this project's GitHub page | The web page the mic link opens. Change it if you host your own copy of the `mic` folder (it must be `https`). |
+| `MicServer` | `https://ntfy.sh` | The [ntfy](https://ntfy.sh) server that passes the encrypted connection messages. |
+| `MicStun` | `stun:stun.l.google.com:19302` | The server that tells each side its internet address. |
+
 ### Diagnostics
 
 | Setting | Default | Meaning |
@@ -156,7 +185,7 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 
 ## Uninstall
 
-Double-click **`uninstall.bat`**. It turns the screen back on, then removes the scheduled task, the hotkeys and the shortcuts. Then delete the folder. If you pinned **Go Dark** to the taskbar, unpin it yourself.
+Double-click **`uninstall.bat`**. It turns the screen back on, then removes the scheduled task, the hotkeys, the shortcuts and the remote mic. VB-CABLE stays; remove it under Windows Settings → Apps if you don't need it. Then delete the folder. If you pinned **Go Dark** to the taskbar, unpin it yourself.
 
 ## Files
 
@@ -165,12 +194,15 @@ Double-click **`uninstall.bat`**. It turns the screen back on, then removes the 
 | `install.bat` / `install.ps1` | Installer (safe to re-run) |
 | `install-fallback.vbs` | Basic installer, used automatically when PowerShell is blocked |
 | `uninstall.bat` / `uninstall.ps1` / `uninstall-fallback.vbs` | Uninstaller, with the same fallback |
+| `install-mic.bat` / `install-mic.ps1` | Remote mic installer (safe to re-run) |
 | `config.ini` | All settings |
 | `Screen OFF.bat` | Goes dark |
 | `Screen ON.bat` | Turns the screen back on |
 | `keep-dark.bat` | Re-darkens the monitor while dark mode is on |
 | `companion.ps1` / `companion.vbs` | Built-in mode: hotkeys, badge and tray icon (no extra software) |
 | `hotkeys.ahk` | The same for `Hotkeys=autohotkey` |
+| `remote-mic.ps1` / `remote-mic.vbs` | The remote mic tray app and its launcher |
+| `mic/` | The remote mic pages: `index.html` opens where you sit, `receive.html` runs in the tray app |
 | `load-config.bat`, `run-hidden.vbs`, `notify.vbs` | Helpers |
 
 ## Credits
@@ -179,6 +211,7 @@ Double-click **`uninstall.bat`**. It turns the screen back on, then removes the 
 - Built with [Claude](https://claude.ai) by Anthropic. Claude wrote the code, the installer and this README, and contributed the DDC/CI approach with ControlMyMonitor, the automatic restore on lock/unlock, the keep-dark watcher and the timing diagnostics.
 - [ControlMyMonitor](https://www.nirsoft.net/utils/control_my_monitor.html) by NirSoft (freeware; downloaded by the installer, not included here)
 - [AutoHotkey](https://www.autohotkey.com) (optional alternative)
+- Remote mic: [VB-CABLE](https://vb-audio.com/Cable/) by VB-Audio (donationware) and [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) by Microsoft, both downloaded by the installer; [ntfy](https://ntfy.sh); [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT, included)
 
 ## License
 
