@@ -3,7 +3,9 @@
 **Tools for working on your office PC remotely, with the free version of AnyDesk or any other remote-desktop app.**
 
 - **Screen privacy:** black out the office monitor while you work, with no paid "privacy mode" needed.
+- **[Block the keyboard and mouse](#block-the-keyboard-and-mouse) (optional):** stop anyone at the desk from typing or clicking while you work, in the same click.
 - **[Remote mic](#remote-mic) (optional):** let Slack, Zoom and other apps on the office PC hear you, with nothing to install where you sit.
+- **[Printing](#printing) (optional):** print from any program and pick the computer by name, the office PC or the one you are sitting at.
 
 Only want the screen part? It's also available by itself as [Screen Privacy](https://github.com/yfmadeez/screen-privacy).
 
@@ -19,6 +21,7 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
 - **Hotkeys you choose:** the installer asks for your own key combinations (the defaults are `Ctrl+Alt+F` for dark and `Ctrl+Alt+O` for on).
 - **Automatic restore:** the screen comes back on when the PC is locked, unlocked or signed in to.
 - **Keep dark:** if someone wakes the monitor with its buttons, it goes dark again within a few seconds, with an optional pop-up alert and log.
+- **Block the keyboard and mouse at the PC (optional):** going dark can also stop anyone at the desk from typing or clicking, in the same click. It works with Chrome Remote Desktop too, which has no such option. See [Block the keyboard and mouse](#block-the-keyboard-and-mouse).
 - **On-screen badge:** a small "● SCREEN DARK" badge shows *you* (through the remote session) that the monitor is really off. You can drag it, close it with ✕, and it remembers where you put it.
 - **Tray icon:** a green dot when the screen is on, red when it's dark, with a menu (Go dark, Screen on, Show badge, Reset badge position).
 - **Nothing extra to install:** everything runs on what comes with Windows. AutoHotkey is supported but optional.
@@ -40,9 +43,10 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
    - checks that your monitor answers DDC/CI
    - starts the built-in companion (hotkeys, tray icon, badge), or falls back to Windows hotkeys on PCs where PowerShell is restricted
    - asks you to **pick your own hotkeys**. Press Enter to keep the defaults, but choosing your own is recommended: the defaults are public (they're in this README), so anyone who knows them could turn your screen back on.
+   - asks whether going dark should also [block the keyboard and mouse](#block-the-keyboard-and-mouse) at the PC
    - creates the hotkeys, the desktop shortcuts and the automatic-restore task
    - adds **Go Dark** and **Screen ON** to the Start menu
-   - offers to set up the [remote mic](#remote-mic)
+   - offers to set up the [remote mic](#remote-mic) and [printing](#printing)
    - offers to open the folder with **Go Dark** selected, so you can right-click it → **Pin to taskbar** (on Windows 11 this may be under *Show more options*). Windows doesn't let installers pin to the taskbar themselves.
 
 If you set `Hotkeys=autohotkey` but AutoHotkey can't be downloaded or installed (no internet, blocked site, no permission), the installer carries on with the built-in mode.
@@ -122,6 +126,28 @@ You hear the other people through AnyDesk, as you do now. Remote Mic only carrie
 - **Staying connected:** if the connection drops, the page calls again, waiting 5 seconds at first and up to 10 minutes later on. A receiver that restarts with the same link announces itself, so an open page reconnects right away.
 - **Ending:** locking Windows sends `bye` and makes a new code, so the old link stops working (unless **Keep the same link** is ticked). The page then turns the mic off.
 - **What outside services can see:** ntfy sees both internet addresses, a random topic name and encrypted messages. The STUN server sees both internet addresses. Neither receives the sound.
+
+## Printing
+
+Print from any program on the office PC and choose, by computer name, where the paper comes out: at the office PC, or where you are sitting. It works with AnyDesk, Chrome Remote Desktop, Windows Remote Desktop and others.
+
+**Set up once, on the office PC only:** double-click **`install-print.bat`** (or answer **Y** when `install.bat` asks). It adds a printer called **DeskHub**, for which Windows asks an administrator's permission.
+
+**Each time:** choose **Print** in any program and pick the **DeskHub** printer. A window opens with a preview and two choices, each showing the computer's name:
+
+- **Remote · the computer you control:** pick any printer installed on the office PC. You can set copies, pages, color, sides, paper size and tray, direction, several pages on one side, size, quality and order, or open the printer's own settings.
+- **Local · where you are sitting:** there are two ways.
+  - **Through the browser**, which works with any remote-desktop app. Click **Copy print link** and open it in a browser where you are sitting. Nothing is installed and there's no sign-in, so a shared computer that is wiped after each use is fine. The document goes there directly, and that browser's own print window opens with the printers and options of that computer. The page stays connected for the next document.
+  - **Through AnyDesk or Windows Remote Desktop**, if its printer is installed on the office PC (*AnyDesk Printer*, or a printer marked *redirected*). These are listed under the local computer, because that is where they print.
+
+You can also open a PDF from **DeskHub Print** in the Start menu, or save any document as a PDF.
+
+- **The local computer's name:** a web page can't read it. Windows Remote Desktop and AnyDesk pass a name on, and DeskHub shows that. Otherwise type it once, in the window or on the page. For AnyDesk it is the name set in AnyDesk there, which may be a person's name; if you change it, DeskHub remembers yours for that AnyDesk address.
+- **The link is a key,** as with the remote mic: keep it private. Locking the office PC ends the connection and makes a new link, unless you tick **Keep the same link**.
+- **Privacy:** documents go directly between the two computers, encrypted. The office PC deletes its copy when the window closes. Click **Remove** or close the page to discard it where you sit.
+- **Strict networks** can block the direct connection, as with the remote mic. The page tells you if that happens.
+- **One Windows user per PC:** the DeskHub printer belongs to the user who ran the installer.
+
 ## With or without AutoHotkey
 
 You don't need AutoHotkey. The default **built-in** mode uses only what comes with Windows (PowerShell) and has every feature. The installer picks the best mode that works on your PC:
@@ -131,6 +157,7 @@ You don't need AutoHotkey. The default **built-in** mode uses only what comes wi
 | Go dark / screen on (shortcuts, taskbar, Start menu) | ✅ | ✅ | ✅ |
 | Automatic restore on lock / unlock / sign-in | ✅ | ✅ | ✅ |
 | Keep dark + wake alert pop-up + wake log | ✅ | ✅ | ✅ |
+| Block the keyboard and mouse here | ✅ | ✅ | ⚠️ needs PowerShell |
 | Your own hotkeys | ✅ instant | ✅ instant | ⚠️ can lag 1–2 s, no `Win` key |
 | "SCREEN DARK" badge (drag, close, remembered spot) | ✅ | ✅ | ❌ |
 | Tray icon with menu | ✅ green/red dot | ✅ | ❌ |
@@ -139,6 +166,25 @@ You don't need AutoHotkey. The default **built-in** mode uses only what comes wi
 - **builtin:** recommended for everyone.
 - **autohotkey:** the same features, if you already use AutoHotkey and prefer it (it uses a little less memory).
 - **windows:** used automatically only on PCs where PowerShell is restricted (some company or public PCs). Everything still works except the badge and tray icon, and the hotkeys may be a bit slower. See *Locked-down PCs*.
+
+## Block the keyboard and mouse
+
+With `BlockInput=1`, going dark also blocks the real keyboard and mouse at the PC, while yours keep working through the remote session. So one click does both. The installer asks about it, and you can change it at any time in the tray menu under **Going dark also**. To block without going dark, use **Block keyboard and mouse here** in the same menu. The badge adds **INPUT BLOCKED** while it is active.
+
+It works with any remote-desktop app that sends input the standard Windows way, as Chrome Remote Desktop does. If an app's input can't be recognised, nothing is blocked and the badge doesn't say it is.
+
+**You can't get locked out:**
+
+- Remote input always keeps working. Blocking only starts once some has arrived.
+- **At the desk:** press your "screen on" hotkey, or press `Ctrl+Alt+Del` and choose *Lock*. Either one unblocks everything.
+- **If the connection drops:** blocking stops after 10 minutes without remote input (`BlockInputTimeout`), and resumes when remote input comes back.
+- **If the tool stops or crashes:** Windows removes the block immediately.
+
+**Limits:**
+
+- While a program running *as administrator* is the active window, Windows doesn't let normal programs block input, so the desk keyboard and mouse can work there.
+- Touchscreens may not be blocked. The power button and `Ctrl+Alt+Del` never are.
+- It keeps passers-by off your session. For real security, lock the PC.
 
 ## Locked-down PCs (company or public computers)
 
@@ -152,7 +198,7 @@ Some PCs block extra software or restrict PowerShell. DeskHub notices this and s
 | The main installer stops with an error | `install.bat` runs the basic installer instead. |
 | The built-in mode stops working later (for example after a policy change) | At the next sign-in, the hotkeys move to Windows hotkeys automatically, and a message says so once. If the built-in mode works again later, it takes the hotkeys back by itself. |
 
-In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) does need PowerShell on the office PC. `uninstall.bat` has the same fallback.
+In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) and [printing](#printing) do need PowerShell on the office PC. `uninstall.bat` has the same fallback.
 
 ## Settings (`config.ini`)
 
@@ -176,6 +222,13 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 | `Hotkeys` | `builtin` | `builtin` (instant hotkeys, badge and tray icon with nothing extra), `autohotkey` (the same via AutoHotkey v2), `windows` (Windows shortcut hotkeys only, can lag, no badge), or `none`. See *With or without AutoHotkey*. **Re-run install.** |
 | `HotkeyDark` | `Ctrl+Alt+F` | Key combination for going dark, for example `Ctrl+Alt+K` or `Ctrl+Shift+F9`. Must include `Ctrl`, `Alt` or `Win` (`Win` doesn't work with `Hotkeys=windows`). The installer asks for it. |
 | `HotkeyOn` | `Ctrl+Alt+O` | Key combination for turning the screen back on. |
+
+### Block the keyboard and mouse
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `BlockInput` | `0` | `1` = going dark also blocks the real keyboard and mouse at this PC. |
+| `BlockInputTimeout` | `10` | Stop blocking after this many minutes without remote input. `0` = never. |
 
 ### Automatic restore (re-run install)
 
@@ -211,6 +264,14 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 | `MicServer` | `https://ntfy.sh` | The [ntfy](https://ntfy.sh) server that passes the encrypted connection messages. |
 | `MicStun` | `stun:stun.l.google.com:19302` | The server that tells each side its internet address. |
 
+### Printing (takes effect the next time DeskHub Print starts)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `PrintPage` | this project's GitHub page | The web page the print link opens. Change it if you host your own copy of the `print` and `mic` folders (it must be `https`). |
+
+It also uses `MicServer` and `MicStun` above.
+
 ### Diagnostics
 
 | Setting | Default | Meaning |
@@ -220,7 +281,7 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 ## Good to know
 
 - **Who sees the badge?** It's drawn on the real screen. Nobody at the desk sees it, because the monitor is off whenever it shows. If someone wakes the monitor, they'd see it for a few seconds, along with your screen, until *Keep dark* blacks it out again.
-- **Darkening isn't locking.** Someone at the desk can still use the keyboard and mouse, or press the monitor's power button. DeskHub hides your screen from people walking past; it can't stop someone who sits down at your desk on purpose.
+- **Darkening isn't locking.** Someone at the desk can still press the monitor's power button, and can use the keyboard and mouse unless you [block them](#block-the-keyboard-and-mouse). DeskHub hides your screen from people walking past; it can't stop someone who sits down at your desk on purpose.
 - **Waking takes about 1.5 seconds.** That's the monitor powering its panel up, and no software can skip it. With `Hotkeys=windows`, Windows itself can add a second or two before the script even starts, which is why the built-in mode is the default.
 - **Monitor ignores it?** Turn on DDC/CI in the monitor's menu. Try `StandbyValue=5`, or `Standby=0` for dim-only.
 - **Remote view goes black too?** A few monitors make Windows think they were unplugged when in standby. Set `Standby=0`, or use an HDMI dummy plug.
@@ -229,7 +290,7 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 
 ## Uninstall
 
-Double-click **`uninstall.bat`**. It turns the screen back on, then removes the scheduled task, the hotkeys, the shortcuts and the remote mic. VB-CABLE stays; remove it under Windows Settings → Apps if you don't need it. Then delete the folder. If you pinned **Go Dark** to the taskbar, unpin it yourself.
+Double-click **`uninstall.bat`**. It turns the screen back on, then removes the scheduled task, the hotkeys, the shortcuts, the remote mic and the DeskHub printer. VB-CABLE stays; remove it under Windows Settings → Apps if you don't need it. Then delete the folder. If you pinned **Go Dark** to the taskbar, unpin it yourself.
 
 ## Files
 
@@ -243,10 +304,16 @@ Double-click **`uninstall.bat`**. It turns the screen back on, then removes the 
 | `Screen OFF.bat` | Goes dark |
 | `Screen ON.bat` | Turns the screen back on |
 | `keep-dark.bat` | Re-darkens the monitor while dark mode is on |
+| `block-input.ps1` / `block-input.bat` | Blocks the real keyboard and mouse while `block.flag` exists |
 | `companion.ps1` / `companion.vbs` | Built-in mode: hotkeys, badge and tray icon (no extra software) |
 | `hotkeys.ahk` | The same for `Hotkeys=autohotkey` |
 | `remote-mic.ps1` / `remote-mic.vbs` | The remote mic tray app and its launcher |
 | `mic/` | The remote mic pages: `index.html` opens where you sit, `receive.html` runs in the tray app |
+| `install-print.bat` / `install-print.ps1` | Printing installer (safe to re-run) |
+| `print.ps1` / `print.vbs` | The print window and its launcher |
+| `print-pdf.ps1` / `print-lib.ps1` | Does the printing, and what it shares with the window |
+| `print/` | The print pages: `index.html` opens where you sit, `dialog.html` is the print window |
+| `install-common.ps1` | What the remote mic and printing installers share |
 | `load-config.bat`, `run-hidden.vbs`, `notify.vbs` | Helpers |
 
 ## Credits
