@@ -1,4 +1,4 @@
-' Screen Privacy - basic installer, used automatically by install.bat when PowerShell
+' DeskHub - basic installer, used automatically by install.bat when PowerShell
 ' is blocked or the main installer fails. Needs no PowerShell. Sets up Windows hotkeys
 ' (no badge or tray icon), the shortcuts and the automatic restore. Safe to run again.
 ' Run with: cscript //nologo install-fallback.vbs
@@ -123,7 +123,7 @@ End Sub
 Dim exe, zip, app, i, mon, rc, darkKey, onKey, desk, startup, progs, icon, wmi, p, user
 Set cfg = ReadCfg()
 Say ""
-Say "Screen Privacy - basic installer (no PowerShell needed)"
+Say "DeskHub - basic installer (no PowerShell needed)"
 Say "This sets up Windows hotkeys, the shortcuts and the automatic restore."
 Say "The on-screen badge and tray icon need PowerShell, so they are not available here."
 
@@ -195,8 +195,12 @@ For Each p In wmi.ExecQuery("SELECT * FROM Win32_Process WHERE CommandLine LIKE 
     On Error GoTo 0
 Next
 startup = sh.SpecialFolders("Startup")
+If fso.FileExists(startup & "\DeskHub companion.lnk") Then fso.DeleteFile startup & "\DeskHub companion.lnk"
+If fso.FileExists(startup & "\DeskHub hotkeys.lnk") Then fso.DeleteFile startup & "\DeskHub hotkeys.lnk"
+' DeskHub replaces Screen Privacy: remove what it set up here (its own folder stays)
 If fso.FileExists(startup & "\Screen privacy companion.lnk") Then fso.DeleteFile startup & "\Screen privacy companion.lnk"
 If fso.FileExists(startup & "\Screen privacy hotkeys.lnk") Then fso.DeleteFile startup & "\Screen privacy hotkeys.lnk"
+If fso.FolderExists(sh.SpecialFolders("Programs") & "\Screen Privacy") Then fso.DeleteFolder sh.SpecialFolders("Programs") & "\Screen Privacy", True
 
 desk = sh.SpecialFolders("Desktop")
 icon = sh.ExpandEnvironmentStrings("%WINDIR%") & "\System32\imageres.dll,96"
@@ -213,13 +217,14 @@ End If
 Say ""
 Say "== Automatic restore"
 Dim svc, root, td, t, a, taskName, when
-taskName = "Screen Privacy - restore"
+taskName = "DeskHub - restore"
 user = sh.ExpandEnvironmentStrings("%USERDOMAIN%\%USERNAME%")
 On Error Resume Next
 Set svc = CreateObject("Schedule.Service")
 svc.Connect
 Set root = svc.GetFolder("\")
 root.DeleteTask taskName, 0
+root.DeleteTask "Screen Privacy - restore", 0
 Err.Clear
 Set td = svc.NewTask(0)
 td.Settings.DisallowStartIfOnBatteries = False
@@ -267,7 +272,7 @@ On Error GoTo 0
 Say ""
 Say "== Start menu and taskbar"
 On Error Resume Next
-progs = sh.SpecialFolders("Programs") & "\Screen Privacy"
+progs = sh.SpecialFolders("Programs") & "\DeskHub"
 If Not fso.FolderExists(progs) Then fso.CreateFolder progs
 MakeShortcut progs & "\Go Dark.lnk", "Screen OFF.bat", "", icon
 MakeShortcut progs & "\Screen ON.lnk", "Screen ON.bat", "", ""

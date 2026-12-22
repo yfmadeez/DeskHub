@@ -1,5 +1,5 @@
 <#
-  Screen Privacy - installer. Run via install.bat (double-click). Safe to run again any time.
+  DeskHub - installer. Run via install.bat (double-click). Safe to run again any time.
   Options:  -Yes            no questions: keep hotkeys, install AutoHotkey if Hotkeys=autohotkey
             -SkipAutoHotkey never install AutoHotkey (falls back to the built-in mode)
 #>
@@ -149,7 +149,7 @@ if ($mode -ne 'none') {
 
 $desk    = [Environment]::GetFolderPath('Desktop')
 $startup = [Environment]::GetFolderPath('Startup')
-$ahkLnk  = Join-Path $startup 'Screen privacy hotkeys.lnk'
+$ahkLnk  = Join-Path $startup 'DeskHub hotkeys.lnk'
 $ws      = New-Object -ComObject WScript.Shell
 
 function To-WinHotkey($s) {
@@ -175,13 +175,25 @@ New-Shortcut (Join-Path $desk 'Screen OFF.lnk') 'Screen OFF.bat' $hkDark "$env:W
 New-Shortcut (Join-Path $desk 'Screen ON.lnk')  'Screen ON.bat'  $hkOn   ''
 New-Shortcut (Join-Path $dir  'Go Dark.lnk')    'Screen OFF.bat' ''      "$env:WINDIR\System32\imageres.dll,96"
 
+# DeskHub includes Screen Privacy, and the two would fight over the hotkeys and the monitor. So if
+# Screen Privacy is set up here, remove its sign-in entries, task and Start menu folder. Its own folder stays.
+$oldTask  = 'Screen Privacy - restore'
+$oldItems = @((Join-Path $startup 'Screen privacy hotkeys.lnk'), (Join-Path $startup 'Screen privacy companion.lnk'),
+    (Join-Path ([Environment]::GetFolderPath('Programs')) 'Screen Privacy')) | Where-Object { Test-Path $_ }
+if ($oldItems -or (Get-ScheduledTask -TaskName $oldTask -ErrorAction SilentlyContinue)) {
+    $oldItems | ForEach-Object { Remove-Item $_ -Recurse -Force }
+    Unregister-ScheduledTask -TaskName $oldTask -Confirm:$false -ErrorAction SilentlyContinue
+    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*keep-dark.bat*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+    Write-Host 'Screen Privacy was set up on this PC. DeskHub replaces it, so its hotkeys, task and shortcuts were removed.'
+}
+
 # Stop any running hotkeys.ahk / companion before (re)starting or removing them
 Get-CimInstance Win32_Process | Where-Object {
     ($_.Name -like 'AutoHotkey*' -and $_.CommandLine -like '*hotkeys.ahk*') -or
     ($_.Name -like 'powershell*' -and $_.CommandLine -like '*companion.ps1*' -and $_.ProcessId -ne $PID)
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 
-$compLnk = Join-Path $startup 'Screen privacy companion.lnk'
+$compLnk = Join-Path $startup 'DeskHub companion.lnk'
 if ($mode -ne 'autohotkey' -and (Test-Path $ahkLnk))  { Remove-Item $ahkLnk -Force }
 if ($mode -ne 'builtin'    -and (Test-Path $compLnk)) { Remove-Item $compLnk -Force }
 
@@ -205,7 +217,7 @@ switch ($mode) {
 
 # ---------------------------------------------------------------------------
 Step 'Automatic restore'
-$taskName = 'Screen Privacy - restore'
+$taskName = 'DeskHub - restore'
 $triggers = @()
 $cls = Get-CimClass -Namespace ROOT\Microsoft\Windows\TaskScheduler -ClassName MSFT_TaskSessionStateChangeTrigger
 foreach ($t in @(@('RestoreOnLock', 7), @('RestoreOnUnlock', 8))) {
@@ -235,7 +247,7 @@ if ($triggers.Count -gt 0) {
 # ---------------------------------------------------------------------------
 Step 'Start menu and taskbar'
 try {
-    $startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Screen Privacy'
+    $startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'DeskHub'
     New-Item -ItemType Directory -Path $startMenu -Force | Out-Null
     New-Shortcut (Join-Path $startMenu 'Go Dark.lnk')   'Screen OFF.bat' '' "$env:WINDIR\System32\imageres.dll,96"
     New-Shortcut (Join-Path $startMenu 'Screen ON.lnk') 'Screen ON.bat'  '' ''
@@ -250,6 +262,21 @@ $pin = if ($Yes) { 'n' } else { Read-Host '[Y/N]' }
 if ($pin -match '^[Yy]') {
     Start-Process explorer.exe -ArgumentList "/select,`"$dir\Go Dark.lnk`""
     Write-Host 'Right-click "Go Dark" > Pin to taskbar (on Windows 11 it may be under "Show more options").'
+}
+
+Step 'Remote mic (optional)'
+if (Test-Path (Join-Path $dir 'webview2\version.txt')) {
+    Write-Host 'Already set up. Run install-mic.bat to update or repair it.'
+} else {
+    Write-Host 'Lets Slack, Zoom and other apps on this PC hear the mic of the place you are sitting at.'
+    Write-Host '>>> QUESTION: Set up the remote mic too? Type Y or N, then Enter.' -ForegroundColor Yellow
+    $wantMic = if ($Yes) { 'n' } else { Read-Host '[Y/N]' }
+    if ($wantMic -match '^[Yy]') {
+        try { & (Join-Path $dir 'install-mic.ps1') }
+        catch { Write-Host "Could not set up the remote mic: $($_.Exception.Message)" -ForegroundColor Yellow }
+    } else {
+        Write-Host 'Skipped. You can run install-mic.bat at any time.'
+    }
 }
 
 Step 'Done'
