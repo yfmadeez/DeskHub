@@ -73,7 +73,21 @@ You don't need AutoHotkey. The default **built-in** mode uses only what comes wi
 
 - **builtin:** recommended for everyone.
 - **autohotkey:** the same features, if you already use AutoHotkey and prefer it (it uses a little less memory).
-- **windows:** used automatically only on PCs where PowerShell is restricted (some company or public PCs). Everything still works except the badge and tray icon, and the hotkeys may be a bit slower.
+- **windows:** used automatically only on PCs where PowerShell is restricted (some company or public PCs). Everything still works except the badge and tray icon, and the hotkeys may be a bit slower. See *Locked-down PCs*.
+
+## Locked-down PCs (company or public computers)
+
+Some PCs block extra software or restrict PowerShell. Screen Privacy notices this and switches to the next best mode by itself. You don't need to do anything:
+
+| What's blocked | What happens |
+|---|---|
+| AutoHotkey (only matters with `Hotkeys=autohotkey`) | Uses the built-in mode instead. |
+| PowerShell restricted (it runs, but can't start the built-in mode) | The installer switches to Windows hotkeys (`Hotkeys=windows`). |
+| PowerShell blocked completely | `install.bat` runs a basic installer that needs no PowerShell, and sets up Windows hotkeys, the shortcuts and the automatic restore. |
+| The main installer stops with an error | `install.bat` runs the basic installer instead. |
+| The built-in mode stops working later (for example after a policy change) | At the next sign-in, the hotkeys move to Windows hotkeys automatically, and a message says so once. If the built-in mode works again later, it takes the hotkeys back by itself. |
+
+In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. `uninstall.bat` has the same fallback.
 
 ## Settings (`config.ini`)
 
@@ -138,6 +152,7 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 - **Monitor ignores it?** Turn on DDC/CI in the monitor's menu. Try `StandbyValue=5`, or `Standby=0` for dim-only.
 - **Remote view goes black too?** A few monitors make Windows think they were unplugged when in standby. Set `Standby=0`, or use an HDMI dummy plug.
 - **Several monitors?** Set `Monitor` to the one you want. Run `ControlMyMonitor.exe` to see the names.
+- **VBScript:** the shortcuts use small VBScript helpers (`.vbs`) to run without flashing a window. VBScript is part of Windows today, but Microsoft plans to turn it off by default in a future Windows version. If that happens on your PC, it can be turned back on under *Settings → System → Optional features → VBScript*.
 
 ## Uninstall
 
@@ -148,7 +163,8 @@ Double-click **`uninstall.bat`**. It turns the screen back on, then removes the 
 | File | What it does |
 |---|---|
 | `install.bat` / `install.ps1` | Installer (safe to re-run) |
-| `uninstall.bat` / `uninstall.ps1` | Uninstaller |
+| `install-fallback.vbs` | Basic installer, used automatically when PowerShell is blocked |
+| `uninstall.bat` / `uninstall.ps1` / `uninstall-fallback.vbs` | Uninstaller, with the same fallback |
 | `config.ini` | All settings |
 | `Screen OFF.bat` | Goes dark |
 | `Screen ON.bat` | Turns the screen back on |

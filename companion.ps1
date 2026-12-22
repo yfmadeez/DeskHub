@@ -9,6 +9,14 @@ param([switch]$Test)
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
+# If anything fails, write the reason to companion-error.log and stop; companion.vbs then
+# switches to Windows hotkeys and tells the user.
+trap {
+    try { Set-Content -Path "$dir\companion-error.log" -Value $_.Exception.Message } catch { }
+    exit 1
+}
+
+
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 if (-not ('ScreenPrivacy.Native' -as [type])) {
     Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
@@ -48,12 +56,6 @@ namespace ScreenPrivacy {
 }
 if ($Test) { exit 0 }
 
-# If anything below fails, say so instead of dying silently
-trap {
-    [System.Windows.Forms.MessageBox]::Show("Screen Privacy companion stopped:`n$($_.Exception.Message)", 'Screen Privacy', 'OK', 'Error') | Out-Null
-    exit 1
-}
-
 # ---------- one copy only ----------
 $created = $false
 $mutex = New-Object System.Threading.Mutex($true, 'Local\ScreenPrivacyCompanion', [ref]$created)
@@ -62,9 +64,22 @@ if (-not $created) { exit 0 }
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 if (-not (Test-Path "$dir\ControlMyMonitor.exe")) {
-    [System.Windows.Forms.MessageBox]::Show("ControlMyMonitor.exe was not found in:`n$dir`n`nRun install.bat in this folder first.", 'Screen Privacy', 'OK', 'Warning') | Out-Null
-    exit 1
+    throw "ControlMyMonitor.exe was not found in $dir. Run install.bat in this folder first."
 }
+Remove-Item "$dir\companion-error.log" -ErrorAction SilentlyContinue
+
+# If an earlier fallback put Windows hotkeys on the desktop shortcuts, take them off again
+# so they don't clash with ours.
+try {
+    $ws = New-Object -ComObject WScript.Shell
+    foreach ($n in 'Screen OFF.lnk', 'Screen ON.lnk') {
+        $path = Join-Path ([Environment]::GetFolderPath('Desktop')) $n
+        if (Test-Path $path) {
+            $lnk = $ws.CreateShortcut($path)
+            if ($lnk.Hotkey -and $lnk.Hotkey -ne '') { $lnk.Hotkey = ''; $lnk.Save(); Start-Sleep -Seconds 1 }
+        }
+    }
+} catch { }
 
 # ---------- settings ----------
 $cfg = @{}
@@ -229,7 +244,14 @@ $problems = @()
 $keys = @{ 1 = (Get-Cfg 'HotkeyDark' 'Ctrl+Alt+F'); 2 = (Get-Cfg 'HotkeyOn' 'Ctrl+Alt+O') }
 foreach ($id in 1, 2) {
     $m, $vk = ConvertTo-Hotkey $keys[$id]
-    if ($vk -eq 0 -or -not [ScreenPrivacy.Native]::RegisterHotKey($hotkeys.Handle, $id, [uint32]$m, [uint32]$vk)) { $problems += $keys[$id] }
+    $ok = $false
+    if ($vk -ne 0) {
+        for ($try = 0; $try -lt 5 -and -not $ok; $try++) {
+            $ok = [ScreenPrivacy.Native]::RegisterHotKey($hotkeys.Handle, $id, [uint32]$m, [uint32]$vk)
+            if (-not $ok) { Start-Sleep -Milliseconds 1000 }
+        }
+    }
+    if (-not $ok) { $problems += $keys[$id] }
 }
 if ($problems.Count -gt 0) {
     $tray.ShowBalloonTip(8000, 'Screen Privacy', "Hotkey $($problems -join ' and ') could not be set (invalid, or used by another program). Pick another in config.ini, then run install.bat.", 'Warning')
