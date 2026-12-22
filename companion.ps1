@@ -1,5 +1,5 @@
 <#
-  Screen Privacy - built-in companion. No AutoHotkey needed: uses only what comes with Windows.
+  DeskHub - built-in companion. No AutoHotkey needed: uses only what comes with Windows.
   - instant global hotkeys (HotkeyDark / HotkeyOn from config.ini)
   - the "SCREEN DARK" badge: drag to move (remembered), x to hide, stays above the taskbar
   - a tray icon (green = screen on, red = dark) with a menu
@@ -18,12 +18,12 @@ trap {
 
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-if (-not ('ScreenPrivacy.Native' -as [type])) {
+if (-not ('DeskHub.Native' -as [type])) {
     Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-namespace ScreenPrivacy {
+namespace DeskHub {
     public static class Native {
         [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
         [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
@@ -58,7 +58,7 @@ if ($Test) { exit 0 }
 
 # ---------- one copy only ----------
 $created = $false
-$mutex = New-Object System.Threading.Mutex($true, 'Local\ScreenPrivacyCompanion', [ref]$created)
+$mutex = New-Object System.Threading.Mutex($true, 'Local\DeskHubCompanion', [ref]$created)
 if (-not $created) { exit 0 }
 
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -131,7 +131,7 @@ $iconDark = New-DotIcon ([System.Drawing.Color]::FromArgb(176, 0, 32))
 
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $tray.Icon = $iconOn
-$tray.Text = 'Screen privacy: monitor is ON'
+$tray.Text = 'DeskHub: monitor is ON'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $menu.Items.Add('Go dark').Add_Click({ Invoke-GoDark }) | Out-Null
 $menu.Items.Add('Screen on').Add_Click({ Invoke-GoOn }) | Out-Null
@@ -146,7 +146,7 @@ $tray.ContextMenuStrip = $menu
 $tray.Visible = $true
 
 # ---------- badge ----------
-$badge = New-Object ScreenPrivacy.BadgeForm
+$badge = New-Object DeskHub.BadgeForm
 $badge.FormBorderStyle = 'None'
 $badge.ShowInTaskbar = $false
 $badge.TopMost = $true
@@ -175,8 +175,8 @@ $badge.ClientSize = New-Object System.Drawing.Size((10 + $lp.Width + 12 + $cp.Wi
 $drag = {
     param($s, $e)
     if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) {
-        [ScreenPrivacy.Native]::ReleaseCapture() | Out-Null
-        [ScreenPrivacy.Native]::SendMessage($badge.Handle, 0xA1, [IntPtr]2, [IntPtr]::Zero) | Out-Null   # drag by "title bar"
+        [DeskHub.Native]::ReleaseCapture() | Out-Null
+        [DeskHub.Native]::SendMessage($badge.Handle, 0xA1, [IntPtr]2, [IntPtr]::Zero) | Out-Null   # drag by "title bar"
     }
 }
 $label.Add_MouseDown($drag)
@@ -214,11 +214,11 @@ function Set-State($dark) {
     if ($dark -and -not $script:IsDark) { $script:Dismissed = $false }   # a new dark period shows it again
     $script:IsDark = $dark
     $tray.Icon = if ($dark) { $iconDark } else { $iconOn }
-    $tray.Text = if ($dark) { 'Screen privacy: monitor is DARK' } else { 'Screen privacy: monitor is ON' }
+    $tray.Text = if ($dark) { 'DeskHub: monitor is DARK' } else { 'DeskHub: monitor is ON' }
     if ($showBadge -and $dark -and -not $script:Dismissed) {
         if (-not $badge.Visible) { $badge.Location = Get-BadgeLocation; $badge.Show() }
         # the taskbar and other topmost windows can cover it, so bring it back on top
-        [ScreenPrivacy.Native]::SetWindowPos($badge.Handle, [IntPtr](-1), 0, 0, 0, 0, 0x13) | Out-Null
+        [DeskHub.Native]::SetWindowPos($badge.Handle, [IntPtr](-1), 0, 0, 0, 0, 0x13) | Out-Null
     } else {
         $badge.Hide()
     }
@@ -238,7 +238,7 @@ function ConvertTo-Hotkey($s) {
     }
     return @($mods, $vk)
 }
-$hotkeys = New-Object ScreenPrivacy.HotkeyWindow
+$hotkeys = New-Object DeskHub.HotkeyWindow
 $hotkeys.Pressed = [Action[int]]{ param($id) try { if ($id -eq 1) { Invoke-GoDark } elseif ($id -eq 2) { Invoke-GoOn } } catch { } }
 $problems = @()
 $keys = @{ 1 = (Get-Cfg 'HotkeyDark' 'Ctrl+Alt+F'); 2 = (Get-Cfg 'HotkeyOn' 'Ctrl+Alt+O') }
@@ -247,19 +247,19 @@ foreach ($id in 1, 2) {
     $ok = $false
     if ($vk -ne 0) {
         for ($try = 0; $try -lt 5 -and -not $ok; $try++) {
-            $ok = [ScreenPrivacy.Native]::RegisterHotKey($hotkeys.Handle, $id, [uint32]$m, [uint32]$vk)
+            $ok = [DeskHub.Native]::RegisterHotKey($hotkeys.Handle, $id, [uint32]$m, [uint32]$vk)
             if (-not $ok) { Start-Sleep -Milliseconds 1000 }
         }
     }
     if (-not $ok) { $problems += $keys[$id] }
 }
 if ($problems.Count -gt 0) {
-    $tray.ShowBalloonTip(8000, 'Screen Privacy', "Hotkey $($problems -join ' and ') could not be set (invalid, or used by another program). Pick another in config.ini, then run install.bat.", 'Warning')
+    $tray.ShowBalloonTip(8000, 'DeskHub', "Hotkey $($problems -join ' and ') could not be set (invalid, or used by another program). Pick another in config.ini, then run install.bat.", 'Warning')
 }
 
 function Stop-Companion {
-    [ScreenPrivacy.Native]::UnregisterHotKey($hotkeys.Handle, 1) | Out-Null
-    [ScreenPrivacy.Native]::UnregisterHotKey($hotkeys.Handle, 2) | Out-Null
+    [DeskHub.Native]::UnregisterHotKey($hotkeys.Handle, 1) | Out-Null
+    [DeskHub.Native]::UnregisterHotKey($hotkeys.Handle, 2) | Out-Null
     $tray.Visible = $false
     [System.Windows.Forms.Application]::Exit()
 }

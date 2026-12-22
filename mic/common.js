@@ -70,11 +70,11 @@ async function openChannel() {
   if (!code) return;
   const forCode = code;
   const base = await crypto.subtle.importKey('raw', bytesOf(code), 'HKDF', false, ['deriveBits', 'deriveKey']);
-  const derive = (info) => ({ name: 'HKDF', hash: 'SHA-256', salt: bytesOf('screen-privacy remote mic'), info: bytesOf(info) });
+  const derive = (info) => ({ name: 'HKDF', hash: 'SHA-256', salt: bytesOf('deskhub remote mic'), info: bytesOf(info) });
   const id = new Uint8Array(await crypto.subtle.deriveBits(derive('topic'), base, 128));
   const key = await crypto.subtle.deriveKey(derive('key'), base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   if (forCode !== code) return;  // the code was changed meanwhile
-  const topic = 'spmic-' + Array.from(id, (b) => b.toString(16).padStart(2, '0')).join('');
+  const topic = 'deskhub-' + Array.from(id, (b) => b.toString(16).padStart(2, '0')).join('');
   const events = new EventSource(`${server}/${topic}/sse`);
   channel = { topic, key, events };
   // Both the browser and ntfy fire an "open" event. Only ntfy's means that messages will now arrive.

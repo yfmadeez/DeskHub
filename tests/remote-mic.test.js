@@ -1,5 +1,5 @@
 'use strict';
-// End-to-end test of the remote mic on Windows, run by .github/workflows/remote-mic.yml.
+// End-to-end test of the remote mic on Windows, run by .github/workflows/windows.yml.
 // The receiver is the real tray app (reached through its debugging port); the sender is Edge with a
 // fake microphone that beeps. This script also stands in for the web page's host and for the ntfy
 // server, which refuses messages from GitHub's machines.

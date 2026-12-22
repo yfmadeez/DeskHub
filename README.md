@@ -1,8 +1,15 @@
-# Screen Privacy
+# DeskHub
 
-**Black out your office monitor while you work on that PC remotely, with no paid "privacy mode" needed.**
+**Tools for working on your office PC remotely, with the free version of AnyDesk or any other remote-desktop app.**
 
-Remote-desktop apps such as the free version of AnyDesk have no privacy mode. While you work from home, anyone walking past your office desk can watch your screen. Screen Privacy fixes that. One hotkey turns the *physical* monitor fully black while your remote session keeps showing the screen normally. When you lock the PC, the monitor turns back on by itself.
+- **Screen privacy:** black out the office monitor while you work, with no paid "privacy mode" needed.
+- **[Remote mic](#remote-mic) (optional):** let Slack, Zoom and other apps on the office PC hear you, with nothing to install where you sit.
+
+Only want the screen part? It's also available by itself as [Screen Privacy](https://github.com/yfmadeez/screen-privacy).
+
+## Screen privacy
+
+Remote-desktop apps such as the free version of AnyDesk have no privacy mode. While you work from home, anyone walking past your office desk can watch your screen. DeskHub fixes that. One hotkey turns the *physical* monitor fully black while your remote session keeps showing the screen normally. When you lock the PC, the monitor turns back on by itself.
 
 It works by talking to the monitor itself over **DDC/CI**, the same channel the monitor's own buttons use, with NirSoft's free [ControlMyMonitor](https://www.nirsoft.net/utils/control_my_monitor.html). Windows keeps drawing the screen as usual, so AnyDesk, TeamViewer, Chrome Remote Desktop, screen sharing in Slack or Teams, and so on all keep working.
 
@@ -17,7 +24,6 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
 - **Nothing extra to install:** everything runs on what comes with Windows. AutoHotkey is supported but optional.
 - **Taskbar button:** a one-click "Go Dark" shortcut to pin.
 - **Fast restore:** brightness comes back the moment the monitor has woken up, with no fixed wait.
-- **Remote mic (optional):** Slack, Zoom and other apps on the office PC can hear you through a web page where you sit, with nothing to install there. See [Remote mic](#remote-mic).
 - **Everything in one settings file:** `config.ini`.
 
 ## Requirements
@@ -28,7 +34,7 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
 
 ## Install
 
-1. Download this repo (**Code → Download ZIP**) and unzip it somewhere permanent, for example `Documents\screen-privacy`.
+1. Download this repo (**Code → Download ZIP**) and unzip it somewhere permanent, for example `Documents\DeskHub`.
 2. Double-click **`install.bat`**. It:
    - downloads ControlMyMonitor from nirsoft.net, if it isn't there yet
    - checks that your monitor answers DDC/CI
@@ -42,6 +48,8 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
 If you set `Hotkeys=autohotkey` but AutoHotkey can't be downloaded or installed (no internet, blocked site, no permission), the installer carries on with the built-in mode.
 
 If Windows warns you that the files came from the internet, click **More info → Run anyway**.
+
+If you already use Screen Privacy on this PC, DeskHub takes its place: the installer removes its hotkeys, task and Start menu entries. Your old settings aren't copied, so pick your hotkeys again. You can then delete the old folder.
 
 You can run `install.bat` again at any time, for example after changing settings. It updates everything in place.
 
@@ -98,7 +106,7 @@ You don't need AutoHotkey. The default **built-in** mode uses only what comes wi
 
 ## Locked-down PCs (company or public computers)
 
-Some PCs block extra software or restrict PowerShell. Screen Privacy notices this and switches to the next best mode by itself. You don't need to do anything:
+Some PCs block extra software or restrict PowerShell. DeskHub notices this and switches to the next best mode by itself. You don't need to do anything:
 
 | What's blocked | What happens |
 |---|---|
@@ -176,7 +184,7 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 ## Good to know
 
 - **Who sees the badge?** It's drawn on the real screen. Nobody at the desk sees it, because the monitor is off whenever it shows. If someone wakes the monitor, they'd see it for a few seconds, along with your screen, until *Keep dark* blacks it out again.
-- **Darkening isn't locking.** Someone at the desk can still use the keyboard and mouse, or press the monitor's power button. Screen Privacy hides your screen from people walking past; it can't stop someone who sits down at your desk on purpose.
+- **Darkening isn't locking.** Someone at the desk can still use the keyboard and mouse, or press the monitor's power button. DeskHub hides your screen from people walking past; it can't stop someone who sits down at your desk on purpose.
 - **Waking takes about 1.5 seconds.** That's the monitor powering its panel up, and no software can skip it. With `Hotkeys=windows`, Windows itself can add a second or two before the script even starts, which is why the built-in mode is the default.
 - **Monitor ignores it?** Turn on DDC/CI in the monitor's menu. Try `StandbyValue=5`, or `Standby=0` for dim-only.
 - **Remote view goes black too?** A few monitors make Windows think they were unplugged when in standby. Set `Standby=0`, or use an HDMI dummy plug.

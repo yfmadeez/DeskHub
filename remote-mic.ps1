@@ -1,20 +1,20 @@
 <#
-  Screen Privacy - Remote Mic. The tray app on the computer you control. Start it with remote-mic.vbs.
+  DeskHub - Remote Mic. The tray app on the computer you control. Start it with remote-mic.vbs.
   It shows mic\receive.html in a WebView2 window (the Edge engine built into Windows), which receives
   the sound and plays it into the virtual cable.
   Options:  -Hidden       start in the tray without opening the window
             -DataDir      where the window keeps its settings (for tests)
             -BrowserArgs  extra WebView2 options (for tests)
 #>
-param([switch]$Hidden, [string]$DataDir = "$env:LOCALAPPDATA\ScreenPrivacy\RemoteMic", [string]$BrowserArgs = '')
+param([switch]$Hidden, [string]$DataDir = "$env:LOCALAPPDATA\DeskHub\RemoteMic", [string]$BrowserArgs = '')
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $lib = Join-Path $dir 'webview2'
 
 # Only one copy runs. Opening it again shows the window of the first one.
 $first = $false
-$mutex = New-Object Threading.Mutex($true, 'Local\ScreenPrivacyRemoteMic', [ref]$first)
-$showSignal = New-Object Threading.EventWaitHandle($false, 'AutoReset', 'Local\ScreenPrivacyRemoteMicShow')
+$mutex = New-Object Threading.Mutex($true, 'Local\DeskHubRemoteMic', [ref]$first)
+$showSignal = New-Object Threading.EventWaitHandle($false, 'AutoReset', 'Local\DeskHubRemoteMicShow')
 if (-not $first) {
     if (-not $Hidden) { [void]$showSignal.Set() }
     exit

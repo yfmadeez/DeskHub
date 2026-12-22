@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Force
-; Screen Privacy - hotkeys and on-screen badge (AutoHotkey v2)
+; DeskHub - hotkeys and on-screen badge (AutoHotkey v2)
 ; Hotkeys and badge settings come from config.ini. Double-click this file to reload after changes.
 
 global Dir := A_ScriptDir
@@ -15,7 +15,7 @@ global IsDark := false
 global Dismissed := false
 
 if !FileExist(Dir "\ControlMyMonitor.exe") {
-    MsgBox("ControlMyMonitor.exe was not found in:`n" Dir "`n`nRun install.bat in this folder first.", "Screen Privacy", "Icon!")
+    MsgBox("ControlMyMonitor.exe was not found in:`n" Dir "`n`nRun install.bat in this folder first.", "DeskHub", "Icon!")
     ExitApp
 }
 
@@ -36,7 +36,7 @@ BadgeClose.OnEvent("Click", DismissBadge)
 OnMessage(0x232, SaveBadgePos)   ; WM_EXITSIZEMOVE: remember where it was dragged
 
 ; ---------- tray menu ----------
-A_IconTip := "Screen privacy: checking..."
+A_IconTip := "DeskHub: checking..."
 A_TrayMenu.Add()
 A_TrayMenu.Add("Go dark", (*) => GoDark())
 A_TrayMenu.Add("Screen on", (*) => GoOn())
@@ -78,7 +78,7 @@ SetState(dark) {
     if (dark && !IsDark)
         Dismissed := false          ; a new dark period shows the badge again
     IsDark := dark
-    A_IconTip := dark ? "Screen privacy: monitor is DARK" : "Screen privacy: monitor is ON"
+    A_IconTip := dark ? "DeskHub: monitor is DARK" : "DeskHub: monitor is ON"
     if (ShowBadge && dark && !Dismissed) {
         ShowBadgeAt()
         ; the taskbar and other topmost windows can cover it, so bring it back on top

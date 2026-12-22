@@ -65,4 +65,4 @@ End If
 msg = "The built-in mode (badge and tray icon) could not start on this PC, so Windows hotkeys are used instead:" & vbCrLf & _
       darkKey & " = dark, " & onKey & " = on." & vbCrLf & vbCrLf & _
       "Everything else works as usual. Windows hotkeys can take a second or two to react." & detail
-sh.Popup msg, 30, "Screen Privacy", 48
+sh.Popup msg, 30, "DeskHub", 48

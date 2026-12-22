@@ -1,5 +1,5 @@
 <#
-  Screen Privacy - Remote Mic installer, for the computer you control. Run via install-mic.bat
+  DeskHub - Remote Mic installer, for the computer you control. Run via install-mic.bat
   (double-click). Safe to run again any time. Nothing is installed where you sit.
   Options:  -Yes        answer "yes" to the download questions
             -SkipCable  don't look for or install VB-CABLE
@@ -10,7 +10,7 @@ $ProgressPreference = 'SilentlyContinue'   # the progress bar makes downloads ma
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $lib = Join-Path $dir 'webview2'
-$tmp = Join-Path $env:TEMP 'screen-privacy-mic'
+$tmp = Join-Path $env:TEMP 'deskhub-mic'
 
 function Step($msg) { Write-Host ''; Write-Host "== $msg" -ForegroundColor Cyan }
 function Ask($question) {
@@ -75,10 +75,10 @@ function New-MicShortcut($path, $extra) {
     $s.IconLocation = "$env:WINDIR\System32\mmres.dll,5"
     $s.Save()
 }
-$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Screen Privacy'
+$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'DeskHub'
 New-Item -ItemType Directory -Path $startMenu -Force | Out-Null
 New-MicShortcut (Join-Path $startMenu 'Remote Mic.lnk') ''
-New-MicShortcut (Join-Path ([Environment]::GetFolderPath('Startup')) 'Screen privacy remote mic.lnk') ' -Hidden'
+New-MicShortcut (Join-Path ([Environment]::GetFolderPath('Startup')) 'DeskHub remote mic.lnk') ' -Hidden'
 Write-Host 'Added "Remote Mic" to the Start menu. It also starts by itself, in the tray, when you sign in.'
 
 # ---------------------------------------------------------------------------

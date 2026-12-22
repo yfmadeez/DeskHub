@@ -1,4 +1,4 @@
-' Screen Privacy - basic uninstaller, used automatically by uninstall.bat when PowerShell
+' DeskHub - basic uninstaller, used automatically by uninstall.bat when PowerShell
 ' is blocked or the main uninstaller fails. Leaves this folder in place.
 Option Explicit
 Dim fso, sh, dir, wmi, p, svc, f, desk, startup, progs
@@ -16,13 +16,13 @@ For Each p In wmi.ExecQuery("SELECT * FROM Win32_Process WHERE CommandLine LIKE 
 Next
 Set svc = CreateObject("Schedule.Service")
 svc.Connect
-svc.GetFolder("\").DeleteTask "Screen Privacy - restore", 0
+svc.GetFolder("\").DeleteTask "DeskHub - restore", 0
 Err.Clear
 
 desk = sh.SpecialFolders("Desktop")
 startup = sh.SpecialFolders("Startup")
-progs = sh.SpecialFolders("Programs") & "\Screen Privacy"
-For Each f In Array(desk & "\Screen OFF.lnk", desk & "\Screen ON.lnk", startup & "\Screen privacy hotkeys.lnk", startup & "\Screen privacy companion.lnk", startup & "\Screen privacy remote mic.lnk", dir & "\Go Dark.lnk", dir & "\dark.flag")
+progs = sh.SpecialFolders("Programs") & "\DeskHub"
+For Each f In Array(desk & "\Screen OFF.lnk", desk & "\Screen ON.lnk", startup & "\DeskHub hotkeys.lnk", startup & "\DeskHub companion.lnk", startup & "\DeskHub remote mic.lnk", dir & "\Go Dark.lnk", dir & "\dark.flag")
     If fso.FileExists(f) Then fso.DeleteFile f, True
 Next
 If fso.FolderExists(progs) Then fso.DeleteFolder progs, True

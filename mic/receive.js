@@ -6,7 +6,7 @@ const READY_GAP_MS = 30000;    // announce this computer at most this often
 const CABLE = /vb-audio|cable in/i;
 
 const params = new URLSearchParams(location.search);
-const page = params.get('page') || 'https://yfmadeez.github.io/screen-privacy/mic/';
+const page = params.get('page') || 'https://yfmadeez.github.io/DeskHub/mic/';
 server = (params.get('server') || DEFAULT_SERVER).replace(/\/+$/, '');
 stun = params.get('stun') || DEFAULT_STUN;
 
