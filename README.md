@@ -38,22 +38,38 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
 ## Install
 
 1. Download this repo (**Code → Download ZIP**) and unzip it somewhere permanent, for example `Documents\DeskHub`.
-2. Double-click **`install.bat`**. It:
-   - downloads ControlMyMonitor from nirsoft.net, if it isn't there yet
-   - checks that your monitor answers DDC/CI
-   - starts the built-in companion (hotkeys, tray icon, badge), or falls back to Windows hotkeys on PCs where PowerShell is restricted
-   - asks you to **pick your own hotkeys**. Press Enter to keep the defaults, but choosing your own is recommended: the defaults are public (they're in this README), so anyone who knows them could turn your screen back on.
-   - asks whether going dark should also [block the keyboard and mouse](#block-the-keyboard-and-mouse) at the PC
-   - creates the hotkeys, the desktop shortcuts and the automatic-restore task
-   - adds **Go Dark** and **Screen ON** to the Start menu
-   - offers to set up the [remote mic](#remote-mic) and [printing](#printing)
-   - offers to open the folder with **Go Dark** selected, so you can right-click it → **Pin to taskbar** (on Windows 11 this may be under *Show more options*). Windows doesn't let installers pin to the taskbar themselves.
+2. Double-click **`install.bat`** and choose what to install. Type the numbers you want, such as `3,4`, or `A` for everything:
+
+   | Type | To set up |
+   |:-:|---|
+   | `1` | [Screen privacy](#screen-privacy) |
+   | `2` | [Blocking the keyboard and mouse](#block-the-keyboard-and-mouse). It is part of going dark, so it includes `1`. |
+   | `3` | [Remote mic](#remote-mic) |
+   | `4` | [Printing](#printing) |
+   | `A` | Full suite: all of the above |
+
+   You are only asked about what you pick, and anything you don't pick stays as it is. To add something later, run `install.bat` again.
+
+For screen privacy, the installer:
+
+- downloads ControlMyMonitor from nirsoft.net, if it isn't there yet
+- checks that your monitor answers DDC/CI
+- starts the built-in companion (hotkeys, tray icon, badge), or falls back to Windows hotkeys on PCs where PowerShell is restricted
+- asks you to **pick your own hotkeys**, unless you already have. Press Enter to keep the defaults, but choosing your own is recommended: the defaults are public (they're in this README), so anyone who knows them could turn your screen back on.
+- creates the hotkeys, the desktop shortcuts and the automatic-restore task
+- adds **Go Dark** and **Screen ON** to the Start menu
+- the first time, offers to open the folder with **Go Dark** selected, so you can right-click it → **Pin to taskbar** (on Windows 11 this may be under *Show more options*). Windows doesn't let installers pin to the taskbar themselves.
 
 If you set `Hotkeys=autohotkey` but AutoHotkey can't be downloaded or installed (no internet, blocked site, no permission), the installer carries on with the built-in mode.
 
 If Windows warns you that the files came from the internet, click **More info → Run anyway**.
 
-If you already use Screen Privacy on this PC, DeskHub takes its place: the installer removes its hotkeys, task and Start menu entries. Your old settings aren't copied, so pick your hotkeys again. You can then delete the old folder.
+**If you already use Screen Privacy on this PC:**
+
+- To keep it as it is, pick only `3` and `4`. The remote mic and printing work next to it.
+- If you pick `1`, `2` or `A`, DeskHub takes its place and keeps your hotkeys and settings, so there is nothing to choose again. If **Go Dark** is pinned to your taskbar, unpin it and pin the new one. You can then delete the old folder.
+
+A newer DeskHub in another folder takes over the settings of the earlier one in the same way.
 
 You can run `install.bat` again at any time, for example after changing settings. It updates everything in place.
 
@@ -75,7 +91,7 @@ You can run `install.bat` again at any time, for example after changing settings
 
 AnyDesk lets you hear the office PC, but doesn't send your microphone to it. Remote Mic does, for any app on that PC (Slack, Zoom, Teams, browsers), not just Chrome.
 
-**Set up once, on the office PC only:** double-click **`install-mic.bat`** (or answer **Y** when `install.bat` asks). It adds a small tray app and offers to install [VB-CABLE](https://vb-audio.com/Cable/), a free virtual cable. Restart the PC afterwards. Then choose **CABLE Output** as the microphone in Slack or any other app.
+**Set up once, on the office PC only:** double-click **`install-mic.bat`** (or pick `3` in `install.bat`). It adds a small tray app and offers to install [VB-CABLE](https://vb-audio.com/Cable/), a free virtual cable. Restart the PC afterwards. Then choose **CABLE Output** as the microphone in Slack or any other app.
 
 **Each time:**
 
@@ -95,7 +111,7 @@ Where you sit, nothing is installed and there's no sign-in, so this also works o
 
 Print from any program on the office PC and choose, by computer name, where the paper comes out: at the office PC, or where you are sitting. It works with AnyDesk, Chrome Remote Desktop, Windows Remote Desktop and others.
 
-**Set up once, on the office PC only:** double-click **`install-print.bat`** (or answer **Y** when `install.bat` asks). It adds a printer called **DeskHub**, for which Windows asks an administrator's permission.
+**Set up once, on the office PC only:** double-click **`install-print.bat`** (or pick `4` in `install.bat`). It adds a printer called **DeskHub**, for which Windows asks an administrator's permission.
 
 **Each time:** choose **Print** in any program and pick the **DeskHub** printer. A window opens with a preview and two choices, each showing the computer's name:
 
@@ -133,7 +149,7 @@ You don't need AutoHotkey. The default **built-in** mode uses only what comes wi
 
 ## Block the keyboard and mouse
 
-With `BlockInput=1`, going dark also blocks the real keyboard and mouse at the PC, while yours keep working through the remote session. So one click does both. The installer asks about it, and you can change it at any time in the tray menu under **Going dark also**. To block without going dark, use **Block keyboard and mouse here** in the same menu. The badge adds **INPUT BLOCKED** while it is active.
+With `BlockInput=1`, going dark also blocks the real keyboard and mouse at the PC, while yours keep working through the remote session. So one click does both. Pick `2` in the installer to turn it on, and you can change it at any time in the tray menu under **Going dark also**. To block without going dark, use **Block keyboard and mouse here** in the same menu. The badge adds **INPUT BLOCKED** while it is active.
 
 It works with any remote-desktop app that sends input the standard Windows way, as Chrome Remote Desktop does. If an app's input can't be recognised, nothing is blocked and the badge doesn't say it is.
 
@@ -158,8 +174,8 @@ Some PCs block extra software or restrict PowerShell. DeskHub notices this and s
 |---|---|
 | AutoHotkey (only matters with `Hotkeys=autohotkey`) | Uses the built-in mode instead. |
 | PowerShell restricted (it runs, but can't start the built-in mode) | The installer switches to Windows hotkeys (`Hotkeys=windows`). |
-| PowerShell blocked completely | `install.bat` runs a basic installer that needs no PowerShell, and sets up Windows hotkeys, the shortcuts and the automatic restore. |
-| The main installer stops with an error | `install.bat` runs the basic installer instead. |
+| PowerShell blocked completely | `install.bat` offers a basic installer that needs no PowerShell, and sets up Windows hotkeys, the shortcuts and the automatic restore. |
+| The main installer stops with an error | `install.bat` offers the basic installer instead. |
 | The built-in mode stops working later (for example after a policy change) | At the next sign-in, the hotkeys move to Windows hotkeys automatically, and a message says so once. If the built-in mode works again later, it takes the hotkeys back by itself. |
 
 In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) and [printing](#printing) do need PowerShell on the office PC. `uninstall.bat` has the same fallback.
@@ -260,7 +276,8 @@ Double-click **`uninstall.bat`**. It turns the screen back on, then removes the 
 
 | File | What it does |
 |---|---|
-| `install.bat` / `install.ps1` | Installer (safe to re-run) |
+| `install.bat` / `install.ps1` | Installer: asks what to set up (safe to re-run) |
+| `install-screen.ps1` | The part of the installer for screen privacy and blocking |
 | `install-fallback.vbs` | Basic installer, used automatically when PowerShell is blocked |
 | `uninstall.bat` / `uninstall.ps1` / `uninstall-fallback.vbs` | Uninstaller, with the same fallback |
 | `install-mic.bat` / `install-mic.ps1` | Remote mic installer (safe to re-run) |
