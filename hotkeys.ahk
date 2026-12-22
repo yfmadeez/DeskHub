@@ -45,6 +45,8 @@ A_TrayMenu.Add()
 A_TrayMenu.Add("Go dark", (*) => GoDark())
 A_TrayMenu.Add("Screen on", (*) => GoOn())
 A_TrayMenu.Add("Block/unblock keyboard and mouse here", ToggleBlock)
+if FileExist(A_Startup "\DeskHub print.lnk")
+    A_TrayMenu.Add("Printing...", (*) => Run('wscript.exe "' A_ScriptDir '\print.vbs"'))
 A_TrayMenu.Add("Show badge", ShowBadgeAgain)
 A_TrayMenu.Add("Reset badge position", ResetBadgePos)
 

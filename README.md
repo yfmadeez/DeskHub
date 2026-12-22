@@ -5,6 +5,7 @@
 - **Screen privacy:** black out the office monitor while you work, with no paid "privacy mode" needed.
 - **[Block the keyboard and mouse](#block-the-keyboard-and-mouse) (optional):** stop anyone at the desk from typing or clicking while you work, in the same click.
 - **[Remote mic](#remote-mic) (optional):** let Slack, Zoom and other apps on the office PC hear you, with nothing to install where you sit.
+- **[Printing](#printing) (optional):** print from any program and pick the computer by name, the office PC or the one you are sitting at.
 
 Only want the screen part? It's also available by itself as [Screen Privacy](https://github.com/yfmadeez/screen-privacy).
 
@@ -45,7 +46,7 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
    - asks whether going dark should also [block the keyboard and mouse](#block-the-keyboard-and-mouse) at the PC
    - creates the hotkeys, the desktop shortcuts and the automatic-restore task
    - adds **Go Dark** and **Screen ON** to the Start menu
-   - offers to set up the [remote mic](#remote-mic)
+   - offers to set up the [remote mic](#remote-mic) and [printing](#printing)
    - offers to open the folder with **Go Dark** selected, so you can right-click it → **Pin to taskbar** (on Windows 11 this may be under *Show more options*). Windows doesn't let installers pin to the taskbar themselves.
 
 If you set `Hotkeys=autohotkey` but AutoHotkey can't be downloaded or installed (no internet, blocked site, no permission), the installer carries on with the built-in mode.
@@ -89,6 +90,28 @@ Where you sit, nothing is installed and there's no sign-in, so this also works o
 - **Privacy:** the sound goes directly between the two computers, encrypted, and is never stored. To find each other they swap a few encrypted messages through [ntfy.sh](https://ntfy.sh), which can't read them, and ask Google's STUN server for their internet address.
 - **Strict networks:** some company or public networks block direct connections. The page tells you if that happens; your phone on mobile data usually still works.
 - **Tray icon:** green = connected, grey = waiting, orange = connecting, red = needs attention.
+
+## Printing
+
+Print from any program on the office PC and choose, by computer name, where the paper comes out: at the office PC, or where you are sitting. It works with AnyDesk, Chrome Remote Desktop, Windows Remote Desktop and others.
+
+**Set up once, on the office PC only:** double-click **`install-print.bat`** (or answer **Y** when `install.bat` asks). It adds a printer called **DeskHub**, for which Windows asks an administrator's permission.
+
+**Each time:** choose **Print** in any program and pick the **DeskHub** printer. A window opens with a preview and two choices, each showing the computer's name:
+
+- **Remote · the computer you control:** pick any printer installed on the office PC. You can set copies, pages, color, sides, paper size and tray, direction, several pages on one side, size, quality and order, or open the printer's own settings.
+- **Local · where you are sitting:** there are two ways.
+  - **Through the browser**, which works with any remote-desktop app. Click **Copy print link** and open it in a browser where you are sitting. Nothing is installed and there's no sign-in, so a shared computer that is wiped after each use is fine. The document goes there directly, and that browser's own print window opens with the printers and options of that computer. The page stays connected for the next document.
+  - **Through AnyDesk or Windows Remote Desktop**, if its printer is installed on the office PC (*AnyDesk Printer*, or a printer marked *redirected*). These are listed under the local computer, because that is where they print.
+
+You can also open a PDF from **DeskHub Print** in the Start menu, or save any document as a PDF.
+
+- **The local computer's name:** a web page can't read it. Windows Remote Desktop and AnyDesk pass a name on, and DeskHub shows that. Otherwise type it once, in the window or on the page. For AnyDesk it is the name set in AnyDesk there, which may be a person's name; if you change it, DeskHub remembers yours for that AnyDesk address.
+- **The link is a key,** as with the remote mic: keep it private. Locking the office PC ends the connection and makes a new link, unless you tick **Keep the same link**.
+- **Privacy:** documents go directly between the two computers, encrypted. The office PC deletes its copy when the window closes. Click **Remove** or close the page to discard it where you sit.
+- **Strict networks** can block the direct connection, as with the remote mic. The page tells you if that happens.
+- **One Windows user per PC:** the DeskHub printer belongs to the user who ran the installer.
+
 ## With or without AutoHotkey
 
 You don't need AutoHotkey. The default **built-in** mode uses only what comes with Windows (PowerShell) and has every feature. The installer picks the best mode that works on your PC:
@@ -139,7 +162,7 @@ Some PCs block extra software or restrict PowerShell. DeskHub notices this and s
 | The main installer stops with an error | `install.bat` runs the basic installer instead. |
 | The built-in mode stops working later (for example after a policy change) | At the next sign-in, the hotkeys move to Windows hotkeys automatically, and a message says so once. If the built-in mode works again later, it takes the hotkeys back by itself. |
 
-In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) does need PowerShell on the office PC. `uninstall.bat` has the same fallback.
+In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) and [printing](#printing) do need PowerShell on the office PC. `uninstall.bat` has the same fallback.
 
 ## Settings (`config.ini`)
 
@@ -205,6 +228,14 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 | `MicServer` | `https://ntfy.sh` | The [ntfy](https://ntfy.sh) server that passes the encrypted connection messages. |
 | `MicStun` | `stun:stun.l.google.com:19302` | The server that tells each side its internet address. |
 
+### Printing (takes effect the next time DeskHub Print starts)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `PrintPage` | this project's GitHub page | The web page the print link opens. Change it if you host your own copy of the `print` and `mic` folders (it must be `https`). |
+
+It also uses `MicServer` and `MicStun` above.
+
 ### Diagnostics
 
 | Setting | Default | Meaning |
@@ -223,7 +254,7 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 
 ## Uninstall
 
-Double-click **`uninstall.bat`**. It turns the screen back on, then removes the scheduled task, the hotkeys, the shortcuts and the remote mic. VB-CABLE stays; remove it under Windows Settings → Apps if you don't need it. Then delete the folder. If you pinned **Go Dark** to the taskbar, unpin it yourself.
+Double-click **`uninstall.bat`**. It turns the screen back on, then removes the scheduled task, the hotkeys, the shortcuts, the remote mic and the DeskHub printer. VB-CABLE stays; remove it under Windows Settings → Apps if you don't need it. Then delete the folder. If you pinned **Go Dark** to the taskbar, unpin it yourself.
 
 ## Files
 
@@ -242,6 +273,11 @@ Double-click **`uninstall.bat`**. It turns the screen back on, then removes the 
 | `hotkeys.ahk` | The same for `Hotkeys=autohotkey` |
 | `remote-mic.ps1` / `remote-mic.vbs` | The remote mic tray app and its launcher |
 | `mic/` | The remote mic pages: `index.html` opens where you sit, `receive.html` runs in the tray app |
+| `install-print.bat` / `install-print.ps1` | Printing installer (safe to re-run) |
+| `print.ps1` / `print.vbs` | The print window and its launcher |
+| `print-pdf.ps1` / `print-lib.ps1` | Does the printing, and what it shares with the window |
+| `print/` | The print pages: `index.html` opens where you sit, `dialog.html` is the print window |
+| `install-common.ps1` | What the remote mic and printing installers share |
 | `load-config.bat`, `run-hidden.vbs`, `notify.vbs` | Helpers |
 
 ## Credits
