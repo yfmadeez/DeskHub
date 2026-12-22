@@ -301,5 +301,21 @@ if (Test-Path (Join-Path $dir 'webview2\version.txt')) {
     }
 }
 
+Step 'Printing (optional)'
+if (Get-Printer -Name 'DeskHub' -ErrorAction SilentlyContinue) {
+    Write-Host 'Already set up. Run install-print.bat to update or repair it.'
+} else {
+    Write-Host 'Adds a "DeskHub" printer. Print to it from any program, and choose by name whether the paper'
+    Write-Host 'comes out at this PC or where you are sitting.'
+    Write-Host '>>> QUESTION: Set up printing too? Type Y or N, then Enter.' -ForegroundColor Yellow
+    $wantPrint = if ($Yes) { 'n' } else { Read-Host '[Y/N]' }
+    if ($wantPrint -match '^[Yy]') {
+        try { & (Join-Path $dir 'install-print.ps1') }
+        catch { Write-Host "Could not set up printing: $($_.Exception.Message)" -ForegroundColor Yellow }
+    } else {
+        Write-Host 'Skipped. You can run install-print.bat at any time.'
+    }
+}
+
 Step 'Done'
 Write-Host 'Desktop shortcuts: "Screen OFF" and "Screen ON". Start menu: "Go Dark", "Screen ON".'
