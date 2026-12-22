@@ -162,7 +162,7 @@ Some PCs block extra software or restrict PowerShell. DeskHub notices this and s
 | The main installer stops with an error | `install.bat` runs the basic installer instead. |
 | The built-in mode stops working later (for example after a policy change) | At the next sign-in, the hotkeys move to Windows hotkeys automatically, and a message says so once. If the built-in mode works again later, it takes the hotkeys back by itself. |
 
-In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) does need PowerShell on the office PC. `uninstall.bat` has the same fallback.
+In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) and [printing](#printing) do need PowerShell on the office PC. `uninstall.bat` has the same fallback.
 
 ## Settings (`config.ini`)
 

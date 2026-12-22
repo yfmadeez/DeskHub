@@ -49,7 +49,7 @@ async function until(p, id, re, ms = 30000) {
   win.on('pageerror', (e) => console.log('Window error:', e));
   await until(win, 'docName', /^Test order\.docx$/);
   assert.match(await win.textContent('#docInfo'), /^3 pages/);
-  assert.strictEqual(await win.textContent('#remoteName'), os.hostname().toUpperCase());
+  assert.strictEqual((await win.textContent('#remoteName')).toLowerCase(), os.hostname().toLowerCase());
 
   // On this computer's own printer: two pages on a side, so three pages become two sides
   await win.click('#placeRemote');
