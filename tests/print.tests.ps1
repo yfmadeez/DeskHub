@@ -63,7 +63,7 @@ function Find-Ink($file, $page) {
     $png = "$env:SHOTS\ink-$([Guid]::NewGuid().ToString('N')).png"
     Save-PdfPage $doc $page $png 425
     $b = [Drawing.Bitmap]::FromFile($png)
-    $r = @{ left = 1; right = 0; top = 1; bottom = 0; color = $false; pages = $doc.PageCount }
+    $r = @{ left = 1.0; right = 0.0; top = 1.0; bottom = 0.0; color = $false; pages = $doc.PageCount }
     for ($y = 0; $y -lt $b.Height; $y += 2) { for ($x = 0; $x -lt $b.Width; $x++) {
         $c = $b.GetPixel($x, $y)
         if ($c.R + $c.G + $c.B -gt 690) { continue }
