@@ -6,6 +6,8 @@ readme.txt
 webview2/
 # Runtime state and logs
 dark.flag
+block.flag
+block-error.log
 saved_brightness.txt
 saved_contrast.txt
 badge-position.ini
