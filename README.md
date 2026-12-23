@@ -5,7 +5,6 @@
 - **Screen privacy:** black out the office monitor while you work, with no paid "privacy mode" needed.
 - **[Block the keyboard and mouse](#block-the-keyboard-and-mouse) (optional):** stop anyone at the desk from typing or clicking while you work, in the same click.
 - **[Remote mic](#remote-mic) (optional):** let Slack, Zoom and other apps on the office PC hear you, with nothing to install where you sit.
-- **[Printing](#printing) (optional):** print from any program and pick the computer by name, the office PC or the one you are sitting at.
 
 Only want the screen part? It's also available by itself as [Screen Privacy](https://github.com/yfmadeez/screen-privacy).
 
@@ -38,22 +37,39 @@ It works by talking to the monitor itself over **DDC/CI**, the same channel the 
 ## Install
 
 1. Download this repo (**Code → Download ZIP**) and unzip it somewhere permanent, for example `Documents\DeskHub`.
-2. Double-click **`install.bat`**. It:
-   - downloads ControlMyMonitor from nirsoft.net, if it isn't there yet
-   - checks that your monitor answers DDC/CI
-   - starts the built-in companion (hotkeys, tray icon, badge), or falls back to Windows hotkeys on PCs where PowerShell is restricted
-   - asks you to **pick your own hotkeys**. Press Enter to keep the defaults, but choosing your own is recommended: the defaults are public (they're in this README), so anyone who knows them could turn your screen back on.
-   - asks whether going dark should also [block the keyboard and mouse](#block-the-keyboard-and-mouse) at the PC
-   - creates the hotkeys, the desktop shortcuts and the automatic-restore task
-   - adds **Go Dark** and **Screen ON** to the Start menu
-   - offers to set up the [remote mic](#remote-mic) and [printing](#printing)
-   - offers to open the folder with **Go Dark** selected, so you can right-click it → **Pin to taskbar** (on Windows 11 this may be under *Show more options*). Windows doesn't let installers pin to the taskbar themselves.
+2. Double-click **`install.bat`** and choose what to install. Type the numbers you want, such as `1,3`, or `A` for everything:
+
+   | Type | To set up |
+   |:-:|---|
+   | `1` | [Screen privacy](#screen-privacy) |
+   | `2` | [Blocking the keyboard and mouse](#block-the-keyboard-and-mouse). It is part of going dark, so it includes `1`. |
+   | `3` | [Remote mic](#remote-mic) |
+   | `A` | Full suite: all of the above |
+
+   You are only asked about what you pick, and anything you don't pick stays as it is. To add something later, run `install.bat` again.
+
+For screen privacy, the installer:
+
+- downloads ControlMyMonitor from nirsoft.net, if it isn't there yet
+- checks that your monitor answers DDC/CI
+- starts the built-in companion (hotkeys, tray icon, badge), or falls back to Windows hotkeys on PCs where PowerShell is restricted
+- asks you to **pick your own hotkeys**, unless you already have. Press Enter to keep the defaults, but choosing your own is recommended: the defaults are public (they're in this README), so anyone who knows them could turn your screen back on.
+- creates the hotkeys, the desktop shortcuts and the automatic-restore task
+- adds **Go Dark** and **Screen ON** to the Start menu
+- the first time, offers to open the folder with **Go Dark** selected, so you can right-click it → **Pin to taskbar** (on Windows 11 this may be under *Show more options*). Windows doesn't let installers pin to the taskbar themselves.
 
 If you set `Hotkeys=autohotkey` but AutoHotkey can't be downloaded or installed (no internet, blocked site, no permission), the installer carries on with the built-in mode.
 
 If Windows warns you that the files came from the internet, click **More info → Run anyway**.
 
-If you already use Screen Privacy on this PC, DeskHub takes its place: the installer removes its hotkeys, task and Start menu entries. Your old settings aren't copied, so pick your hotkeys again. You can then delete the old folder.
+**If you already use Screen Privacy on this PC:**
+
+- To keep it as it is, pick only `3`. The remote mic works next to it.
+- If you pick `1`, `2` or `A`, DeskHub takes its place and keeps your hotkeys and settings, so there is nothing to choose again. If **Go Dark** is pinned to your taskbar, unpin it and pin the new one. You can then delete the old folder.
+
+A newer DeskHub in another folder takes over the settings of the earlier one in the same way.
+
+**Printing** was part of earlier versions and has been removed. If you had it, `install.bat` takes the DeskHub printer off this PC, or run `remove-print.bat` to do only that.
 
 You can run `install.bat` again at any time, for example after changing settings. It updates everything in place.
 
@@ -75,7 +91,7 @@ You can run `install.bat` again at any time, for example after changing settings
 
 AnyDesk lets you hear the office PC, but doesn't send your microphone to it. Remote Mic does, for any app on that PC (Slack, Zoom, Teams, browsers), not just Chrome.
 
-**Set up once, on the office PC only:** double-click **`install-mic.bat`** (or answer **Y** when `install.bat` asks). It adds a small tray app and offers to install [VB-CABLE](https://vb-audio.com/Cable/), a free virtual cable. Restart the PC afterwards. Then choose **CABLE Output** as the microphone in Slack or any other app.
+**Set up once, on the office PC only:** double-click **`install-mic.bat`** (or pick `3` in `install.bat`). It adds a small tray app and offers to install [VB-CABLE](https://vb-audio.com/Cable/), a free virtual cable. Restart the PC afterwards. Then choose **CABLE Output** as the microphone in Slack or any other app.
 
 **Each time:**
 
@@ -127,27 +143,6 @@ You hear the other people through AnyDesk, as you do now. Remote Mic only carrie
 - **Ending:** locking Windows sends `bye` and makes a new code, so the old link stops working (unless **Keep the same link** is ticked). The page then turns the mic off.
 - **What outside services can see:** ntfy sees both internet addresses, a random topic name and encrypted messages. The STUN server sees both internet addresses. Neither receives the sound.
 
-## Printing
-
-Print from any program on the office PC and choose, by computer name, where the paper comes out: at the office PC, or where you are sitting. It works with AnyDesk, Chrome Remote Desktop, Windows Remote Desktop and others.
-
-**Set up once, on the office PC only:** double-click **`install-print.bat`** (or answer **Y** when `install.bat` asks). It adds a printer called **DeskHub**, for which Windows asks an administrator's permission.
-
-**Each time:** choose **Print** in any program and pick the **DeskHub** printer. A window opens with a preview and two choices, each showing the computer's name:
-
-- **Remote · the computer you control:** pick any printer installed on the office PC. You can set copies, pages, color, sides, paper size and tray, direction, several pages on one side, size, quality and order, or open the printer's own settings.
-- **Local · where you are sitting:** there are two ways.
-  - **Through the browser**, which works with any remote-desktop app. Click **Copy print link** and open it in a browser where you are sitting. Nothing is installed and there's no sign-in, so a shared computer that is wiped after each use is fine. The document goes there directly, and that browser's own print window opens with the printers and options of that computer. The page stays connected for the next document.
-  - **Through AnyDesk or Windows Remote Desktop**, if its printer is installed on the office PC (*AnyDesk Printer*, or a printer marked *redirected*). These are listed under the local computer, because that is where they print.
-
-You can also open a PDF from **DeskHub Print** in the Start menu, or save any document as a PDF.
-
-- **The local computer's name:** a web page can't read it. Windows Remote Desktop and AnyDesk pass a name on, and DeskHub shows that. Otherwise type it once, in the window or on the page. For AnyDesk it is the name set in AnyDesk there, which may be a person's name; if you change it, DeskHub remembers yours for that AnyDesk address.
-- **The link is a key,** as with the remote mic: keep it private. Locking the office PC ends the connection and makes a new link, unless you tick **Keep the same link**.
-- **Privacy:** documents go directly between the two computers, encrypted. The office PC deletes its copy when the window closes. Click **Remove** or close the page to discard it where you sit.
-- **Strict networks** can block the direct connection, as with the remote mic. The page tells you if that happens.
-- **One Windows user per PC:** the DeskHub printer belongs to the user who ran the installer.
-
 ## With or without AutoHotkey
 
 You don't need AutoHotkey. The default **built-in** mode uses only what comes with Windows (PowerShell) and has every feature. The installer picks the best mode that works on your PC:
@@ -169,7 +164,7 @@ You don't need AutoHotkey. The default **built-in** mode uses only what comes wi
 
 ## Block the keyboard and mouse
 
-With `BlockInput=1`, going dark also blocks the real keyboard and mouse at the PC, while yours keep working through the remote session. So one click does both. The installer asks about it, and you can change it at any time in the tray menu under **Going dark also**. To block without going dark, use **Block keyboard and mouse here** in the same menu. The badge adds **INPUT BLOCKED** while it is active.
+With `BlockInput=1`, going dark also blocks the real keyboard and mouse at the PC, while yours keep working through the remote session. So one click does both. Pick `2` in the installer to turn it on, and you can change it at any time in the tray menu under **Going dark also**. To block without going dark, use **Block keyboard and mouse here** in the same menu. The badge adds **INPUT BLOCKED** while it is active.
 
 It works with any remote-desktop app that sends input the standard Windows way, as Chrome Remote Desktop does. If an app's input can't be recognised, nothing is blocked and the badge doesn't say it is.
 
@@ -194,11 +189,11 @@ Some PCs block extra software or restrict PowerShell. DeskHub notices this and s
 |---|---|
 | AutoHotkey (only matters with `Hotkeys=autohotkey`) | Uses the built-in mode instead. |
 | PowerShell restricted (it runs, but can't start the built-in mode) | The installer switches to Windows hotkeys (`Hotkeys=windows`). |
-| PowerShell blocked completely | `install.bat` runs a basic installer that needs no PowerShell, and sets up Windows hotkeys, the shortcuts and the automatic restore. |
-| The main installer stops with an error | `install.bat` runs the basic installer instead. |
+| PowerShell blocked completely | `install.bat` offers a basic installer that needs no PowerShell, and sets up Windows hotkeys, the shortcuts and the automatic restore. |
+| The main installer stops with an error | `install.bat` offers the basic installer instead. |
 | The built-in mode stops working later (for example after a policy change) | At the next sign-in, the hotkeys move to Windows hotkeys automatically, and a message says so once. If the built-in mode works again later, it takes the hotkeys back by itself. |
 
-In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) and [printing](#printing) do need PowerShell on the office PC. `uninstall.bat` has the same fallback.
+In every case you keep going dark, turning the screen back on, automatic restore, keep-dark, the wake alert and the wake log. Only the badge and tray icon need the built-in or AutoHotkey mode. The optional [remote mic](#remote-mic) does need PowerShell on the office PC. `uninstall.bat` has the same fallback.
 
 ## Settings (`config.ini`)
 
@@ -212,6 +207,8 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 | `Standby` | `1` | `1` = full blackout (panel standby). `0` = dim only (faster wake, not fully black). |
 | `StandbyValue` | `4` | Power value sent for standby (VCP D6): `4` = standby, `5` = off. Some monitors only accept one of them. |
 | `DarkBrightness` / `DarkContrast` | `0` / `0` | Brightness and contrast while dark. |
+| `NormalBrightness` / `NormalContrast` | *(empty)* | Your normal levels, 1-100. If set, the screen always comes back at exactly these. Empty = whatever the monitor had before going dark. |
+| `LowBrightness` / `LowContrast` | `10` / `30` | If the monitor reports less than this when going dark, the last good saved value is kept and a line is added to `level-log.txt`. `0` = off. Only matters while the normal levels above are empty. |
 | `DefaultBrightness` / `DefaultContrast` | `70` / `50` | Restored if no saved value exists yet. |
 | `WakeAttempts` | `30` | How many times to retry restoring brightness while the monitor wakes (each try takes about 0.3 s). |
 
@@ -264,14 +261,6 @@ Open `config.ini` in Notepad. Use the format `Name=Value` with no spaces around 
 | `MicServer` | `https://ntfy.sh` | The [ntfy](https://ntfy.sh) server that passes the encrypted connection messages. |
 | `MicStun` | `stun:stun.l.google.com:19302` | The server that tells each side its internet address. |
 
-### Printing (takes effect the next time DeskHub Print starts)
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `PrintPage` | this project's GitHub page | The web page the print link opens. Change it if you host your own copy of the `print` and `mic` folders (it must be `https`). |
-
-It also uses `MicServer` and `MicStun` above.
-
 ### Diagnostics
 
 | Setting | Default | Meaning |
@@ -288,15 +277,28 @@ It also uses `MicServer` and `MicStun` above.
 - **Several monitors?** Set `Monitor` to the one you want. Run `ControlMyMonitor.exe` to see the names.
 - **VBScript:** the shortcuts use small VBScript helpers (`.vbs`) to run without flashing a window. VBScript is part of Windows today, but Microsoft plans to turn it off by default in a future Windows version. If that happens on your PC, it can be turned back on under *Settings → System → Optional features → VBScript*.
 
+## Screen comes back too dim
+
+Going dark remembers the monitor's brightness and contrast, and turning the screen on restores them. If the levels were wrong when they were saved, they come back wrong each time. To fix it for good:
+
+1. Set brightness and contrast with the monitor's own buttons until the picture looks right. Contrast is easy to miss: 75 is a common factory setting, and a low contrast looks just like a dim screen.
+2. Put those numbers in `config.ini` as `NormalBrightness` and `NormalContrast`. The screen now always comes back at those levels.
+
+Still dim? Set `TimingLog=1`, run **Screen ON** and look in `on-timing.log`:
+
+- **The levels it reads match the ones it wants:** the monitor accepted them, so something else is dimming the picture. Check the monitor's picture mode, and *Night light* and *HDR* in the Windows display settings.
+- **They don't match:** the monitor isn't accepting the change. Turn it off and on with its power button, and check that DDC/CI is on in its menu.
+
 ## Uninstall
 
-Double-click **`uninstall.bat`**. It turns the screen back on, then removes the scheduled task, the hotkeys, the shortcuts, the remote mic and the DeskHub printer. VB-CABLE stays; remove it under Windows Settings → Apps if you don't need it. Then delete the folder. If you pinned **Go Dark** to the taskbar, unpin it yourself.
+Double-click **`uninstall.bat`**. It turns the screen back on, then removes the scheduled task, the hotkeys, the shortcuts and the remote mic. VB-CABLE stays; remove it under Windows Settings → Apps if you don't need it. Then delete the folder. If you pinned **Go Dark** to the taskbar, unpin it yourself.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `install.bat` / `install.ps1` | Installer (safe to re-run) |
+| `install.bat` / `install.ps1` | Installer: asks what to set up (safe to re-run) |
+| `install-screen.ps1` | The part of the installer for screen privacy and blocking |
 | `install-fallback.vbs` | Basic installer, used automatically when PowerShell is blocked |
 | `uninstall.bat` / `uninstall.ps1` / `uninstall-fallback.vbs` | Uninstaller, with the same fallback |
 | `install-mic.bat` / `install-mic.ps1` | Remote mic installer (safe to re-run) |
@@ -309,11 +311,8 @@ Double-click **`uninstall.bat`**. It turns the screen back on, then removes the 
 | `hotkeys.ahk` | The same for `Hotkeys=autohotkey` |
 | `remote-mic.ps1` / `remote-mic.vbs` | The remote mic tray app and its launcher |
 | `mic/` | The remote mic pages: `index.html` opens where you sit, `receive.html` runs in the tray app |
-| `install-print.bat` / `install-print.ps1` | Printing installer (safe to re-run) |
-| `print.ps1` / `print.vbs` | The print window and its launcher |
-| `print-pdf.ps1` / `print-lib.ps1` | Does the printing, and what it shares with the window |
-| `print/` | The print pages: `index.html` opens where you sit, `dialog.html` is the print window |
-| `install-common.ps1` | What the remote mic and printing installers share |
+| `install-common.ps1` | Helpers for the remote mic installer |
+| `remove-print.bat` / `remove-print.ps1` | Removes the printing that earlier versions could set up |
 | `load-config.bat`, `run-hidden.vbs`, `notify.vbs` | Helpers |
 
 ## Credits

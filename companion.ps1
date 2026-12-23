@@ -166,10 +166,6 @@ $menu.Add_Opening({
     $alsoBlock.Checked = (Get-Cfg 'BlockInput' '0') -eq '1'
 })
 $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
-if (Test-Path "$([Environment]::GetFolderPath('Startup'))\DeskHub print.lnk") {
-    $menu.Items.Add('Printing...').Add_Click({ Start-Process wscript.exe -ArgumentList "`"$dir\print.vbs`"" }) | Out-Null
-    $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
-}
 $menu.Items.Add('Show badge').Add_Click({ $script:Dismissed = $false; Set-State $script:IsDark }) | Out-Null
 $menu.Items.Add('Reset badge position').Add_Click({
     if (Test-Path $stateFile) { Remove-Item $stateFile -Force }
@@ -288,7 +284,7 @@ foreach ($id in 1, 2) {
     $ok = $false
     if ($vk -ne 0) {
         for ($try = 0; $try -lt 5 -and -not $ok; $try++) {
-            $ok = [DeskHub.Native]::RegisterHotKey($hotkeys.Handle, $id, [uint32]$m, [uint32]$vk)
+            $ok = [DeskHub.Native]::RegisterHotKey($hotkeys.Handle, $id, [uint32]($m -bor 0x4000), [uint32]$vk)   # 0x4000: holding the keys down counts once
             if (-not $ok) { Start-Sleep -Milliseconds 1000 }
         }
     }

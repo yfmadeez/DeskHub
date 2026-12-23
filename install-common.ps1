@@ -1,4 +1,4 @@
-<# DeskHub - functions shared by install-mic.ps1 and install-print.ps1.
+<# DeskHub - functions for install-mic.ps1.
    They use $dir (this folder), $tmp (a folder for downloads) and $Yes from the installer. #>
 function Step($msg) { Write-Host ''; Write-Host "== $msg" -ForegroundColor Cyan }
 function Ask($question) {
@@ -11,7 +11,7 @@ function Test-Signer($file, $company) {
     return $sig.Status -eq 'Valid' -and $sig.SignerCertificate.Subject -match $company
 }
 
-# The Edge engine that shows the windows of Remote Mic and DeskHub Print
+# The Edge engine that shows the window of Remote Mic
 function Install-WebView2($app) {
     $lib = Join-Path $dir 'webview2'
     Step 'WebView2 (Microsoft)'

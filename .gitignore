@@ -6,6 +6,8 @@ readme.txt
 webview2/
 # Runtime state and logs
 dark.flag
+watcher.id
+level-log.txt
 block.flag
 block-error.log
 saved_brightness.txt

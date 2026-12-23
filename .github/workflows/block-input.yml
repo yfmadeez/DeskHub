@@ -1,7 +1,7 @@
 name: Block input
 on:
   push:
-    paths: ['block-input.*', 'companion.*', 'hotkeys.ahk', 'install.ps1', 'uninstall.*', 'load-config.bat', 'Screen O*.bat', 'config.ini', 'tests/block-input.tests.ps1', '.github/workflows/block-input.yml']
+    paths: ['block-input.*', 'companion.*', 'hotkeys.ahk', 'install.ps1', 'install-screen.ps1', 'uninstall.*', 'load-config.bat', 'Screen O*.bat', 'config.ini', 'tests/block-input.tests.ps1', '.github/workflows/block-input.yml']
 permissions:
   contents: read
 jobs:

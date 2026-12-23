@@ -13,7 +13,7 @@ Sub Say(t)
     WScript.Echo t
 End Sub
 
-Function ReadCfg()
+Function ReadCfg(cfgPath)
     Dim d, f, line, p
     Set d = CreateObject("Scripting.Dictionary")
     d.CompareMode = 1
@@ -49,7 +49,7 @@ Sub SetCfg(n, v)
     Set re = New RegExp
     re.Multiline = True
     re.Pattern = "^" & n & "=[^\r\n]*"
-    text = re.Replace(text, n & "=" & v)
+    text = re.Replace(text, n & "=" & Replace(v, "$", "$$"))
     Set f = fso.OpenTextFile(cfgPath, 2)
     f.Write text
     f.Close
@@ -107,6 +107,22 @@ Function AskHotkey(label, n, def)
     Loop
 End Function
 
+' The folder of the copy that is set up now (this one, an earlier DeskHub, or Screen Privacy), or ""
+Function EarlierFolder()
+    Dim l, d
+    EarlierFolder = ""
+    For Each l In Array(sh.SpecialFolders("Programs") & "\DeskHub\Go Dark.lnk", sh.SpecialFolders("Programs") & "\Screen Privacy\Go Dark.lnk", _
+        sh.SpecialFolders("Startup") & "\Screen privacy companion.lnk", sh.SpecialFolders("Startup") & "\Screen privacy hotkeys.lnk")
+        If fso.FileExists(l) Then
+            d = sh.CreateShortcut(l).WorkingDirectory
+            If d <> "" And fso.FileExists(d & "\config.ini") Then
+                EarlierFolder = d
+                Exit Function
+            End If
+        End If
+    Next
+End Function
+
 Sub MakeShortcut(path, bat, hotkey, icon)
     Dim s
     Set s = sh.CreateShortcut(path)
@@ -120,12 +136,39 @@ Sub MakeShortcut(path, bat, hotkey, icon)
 End Sub
 
 ' ===========================================================================
-Dim exe, zip, app, i, mon, rc, darkKey, onKey, desk, startup, progs, icon, wmi, p, user
-Set cfg = ReadCfg()
+Dim exe, zip, app, i, mon, rc, darkKey, onKey, desk, startup, progs, icon, wmi, p, user, earlier, old, k, f, chosen, moved
+Set cfg = ReadCfg(cfgPath)
 Say ""
 Say "DeskHub - basic installer (no PowerShell needed)"
 Say "This sets up Windows hotkeys, the shortcuts and the automatic restore."
 Say "The on-screen badge and tray icon need PowerShell, so they are not available here."
+Say "The remote mic needs PowerShell too."
+WScript.StdOut.Write ">>> QUESTION: Set up screen privacy this way? Type Y or N, then Enter: "
+If LCase(Left(Trim(WScript.StdIn.ReadLine), 1)) <> "y" Then
+    Say "Screen privacy was not changed."
+    WScript.Quit 0
+End If
+
+' Take over the settings of the copy that is set up now, so nothing has to be chosen again
+earlier = EarlierFolder()
+moved = earlier <> "" And LCase(earlier) <> LCase(dir)
+If moved Then
+    Set old = ReadCfg(earlier & "\config.ini")
+    For Each k In old.Keys
+        If cfg.Exists(k) Then
+            If cfg(k) <> old(k) Then SetCfg k, old(k)
+        End If
+    Next
+    For Each f In Array("saved_brightness.txt", "saved_contrast.txt", "badge-position.ini", "dark.flag", "ControlMyMonitor.exe")
+        If fso.FileExists(earlier & "\" & f) Then fso.CopyFile earlier & "\" & f, dir & "\" & f, True
+    Next
+    ' Without these, the earlier copy stops keeping the screen dark and blocking input
+    For Each f In Array("dark.flag", "block.flag")
+        If fso.FileExists(earlier & "\" & f) Then fso.DeleteFile earlier & "\" & f, True
+    Next
+    If fso.FileExists(dir & "\dark.flag") And GetCfg("KeepDark", "1") = "1" Then sh.Run "wscript.exe """ & dir & "\run-hidden.vbs"" ""keep-dark.bat""", 0, False
+    Say "Kept your settings from " & earlier & "."
+End If
 
 ' ---------------------------------------------------------------------------
 Say ""
@@ -159,7 +202,9 @@ End If
 
 mon = GetCfg("Monitor", "Primary")
 rc = sh.Run("""" & exe & """ /GetValue """ & mon & """ 10", 0, True)
-If rc <= 0 Then
+If fso.FileExists(dir & "\dark.flag") Then
+    Say "The monitor is dark at the moment, and stays dark."
+ElseIf rc <= 0 Then
     Say "Warning: the monitor did not report its brightness. It may not support DDC/CI,"
     Say "or DDC/CI is turned off in the monitor's own menu. Turn it on there and try again."
 Else
@@ -171,15 +216,23 @@ Say ""
 Say "== Hotkeys"
 If LCase(GetCfg("Hotkeys", "builtin")) <> "none" Then
     SetCfg "Hotkeys", "windows"
-    Say ">>> QUESTION: Pick your own key combinations (or press Enter to keep the defaults)."
-    Say "The defaults are public (they are in the README),"
-    Say "so choosing your own keeps anyone else from knowing how to turn your screen back on."
-    Do
-        darkKey = AskHotkey("Go dark", "HotkeyDark", "Ctrl+Alt+F")
-        onKey = AskHotkey("Screen on", "HotkeyOn", "Ctrl+Alt+O")
-        If LCase(darkKey) <> LCase(onKey) Then Exit Do
-        Say "  The two hotkeys must be different."
-    Loop
+    darkKey = GetCfg("HotkeyDark", "Ctrl+Alt+F")
+    onKey = GetCfg("HotkeyOn", "Ctrl+Alt+O")
+    chosen = moved Or LCase(darkKey) <> "ctrl+alt+f" Or LCase(onKey) <> "ctrl+alt+o"
+    If chosen And IsValidHotkey(darkKey) And IsValidHotkey(onKey) Then
+        Say "Your key combinations stay the same. To change them, edit HotkeyDark and HotkeyOn in config.ini"
+        Say "and run install.bat again."
+    Else
+        Say ">>> QUESTION: Pick your own key combinations (or press Enter to keep the defaults)."
+        Say "The defaults are public (they are in the README),"
+        Say "so choosing your own keeps anyone else from knowing how to turn your screen back on."
+        Do
+            darkKey = AskHotkey("Go dark", "HotkeyDark", "Ctrl+Alt+F")
+            onKey = AskHotkey("Screen on", "HotkeyOn", "Ctrl+Alt+O")
+            If LCase(darkKey) <> LCase(onKey) Then Exit Do
+            Say "  The two hotkeys must be different."
+        Loop
+    End If
     SetCfg "HotkeyDark", darkKey
     SetCfg "HotkeyOn", onKey
 Else
