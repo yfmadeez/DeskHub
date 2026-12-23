@@ -107,6 +107,42 @@ Where you sit, nothing is installed and there's no sign-in, so this also works o
 - **Strict networks:** some company or public networks block direct connections. The page tells you if that happens; your phone on mobile data usually still works.
 - **Tray icon:** green = connected, grey = waiting, orange = connecting, red = needs attention.
 
+### How it works, in simple terms
+
+Think of it as a private phone call from the web page to the office PC, which then feeds the call into Slack as if a microphone were plugged in there.
+
+1. **The link is the phone number and the key.** Remote Mic on the office PC makes a link with a long random code in it. Only someone with that link can connect.
+2. **The page asks to connect.** When you click **Start mic**, the page and the office PC find each other by swapping a few locked notes through a public message board (ntfy.sh). Only the two of them have the key.
+3. **Your voice goes straight across.** Once they've found each other, the sound travels directly between the two, encrypted. It doesn't pass through the message board, and AnyDesk isn't involved.
+4. **A virtual cable makes it a microphone.** The office PC plays your voice into VB-CABLE, which works like a cable from a speaker to a microphone socket. Whatever goes in at *CABLE Input* comes out at *CABLE Output*, and Slack listens there.
+
+```mermaid
+flowchart LR
+  subgraph you["Where you sit"]
+    M[Microphone] --> P[Web page]
+  end
+  subgraph office["Office PC"]
+    R[Remote Mic app] --> C["VB-CABLE"] --> S["Slack, Zoom, Teams..."]
+  end
+  P == "your voice, direct and encrypted" ==> R
+  P <-. "a few encrypted messages to find each other" .-> N[ntfy.sh]
+  N <-.-> R
+```
+
+You hear the other people through AnyDesk, as you do now. Remote Mic only carries your voice to the office PC.
+
+### How it works, technically
+
+- **The two sides:** the sender is a static page (`mic/index.html`) on GitHub Pages. The receiver (`mic/receive.html`) runs in a WebView2 window hosted by `remote-mic.ps1`, a PowerShell tray app.
+- **The code:** 26 random characters (130 bits), placed after the `#` in the link. Browsers don't send that part to the web server, so GitHub never receives it. HKDF-SHA-256 turns the code into two things: the ntfy topic name and an AES-256-GCM key.
+- **Finding each other (signaling):** both sides listen to the topic over server-sent events. The receiver announces `ready`, the page sends a WebRTC `offer`, the receiver returns an `answer`, and either side can end with `bye`. Each message is compressed, encrypted with the key and sent with caching off. Messages more than 5 minutes old are ignored.
+- **The sound:** a one-way WebRTC audio track, encrypted with DTLS-SRTP. The certificate fingerprints travel inside the encrypted messages, so ntfy can't put itself in the middle. The browser does the noise suppression, echo cancellation and volume control.
+- **Getting through routers:** each side asks a STUN server for its public address, then they try to connect directly (ICE). There is no TURN relay, so a network that blocks direct connections stops it.
+- **Into the apps:** the receiver plays the track to *CABLE Input* with `setSinkId`. If no cable is found, it stays muted instead of playing your voice through the office speakers.
+- **Staying connected:** if the connection drops, the page calls again, waiting 5 seconds at first and up to 10 minutes later on. A receiver that restarts with the same link announces itself, so an open page reconnects right away.
+- **Ending:** locking Windows sends `bye` and makes a new code, so the old link stops working (unless **Keep the same link** is ticked). The page then turns the mic off.
+- **What outside services can see:** ntfy sees both internet addresses, a random topic name and encrypted messages. The STUN server sees both internet addresses. Neither receives the sound.
+
 ## With or without AutoHotkey
 
 You don't need AutoHotkey. The default **built-in** mode uses only what comes with Windows (PowerShell) and has every feature. The installer picks the best mode that works on your PC:
