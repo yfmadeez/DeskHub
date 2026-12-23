@@ -82,7 +82,10 @@ Check 'the saved brightness is kept' ((Get-Content "$dir\saved_brightness.txt") 
 Check 'the screen stays dark, now by DeskHub' ((Test-Path "$dir\dark.flag") -and -not (Test-Path "$old\dark.flag"))
 Check 'Screen Privacy is replaced' (-not (Test-Path "$startup\Screen privacy companion.lnk") -and -not (Test-Path "$programs\Screen Privacy") -and -not (Has-Task $oldTask))
 Check 'DeskHub is set up' ((Has-Task 'DeskHub - restore') -and (Test-Path "$startup\DeskHub companion.lnk") -and (Test-Path "$startup\DeskHub remote mic.lnk"))
-Check 'the printing of an earlier version is removed' (-not (Get-Printer 'DeskHub' -ErrorAction SilentlyContinue) -and -not (Get-PrinterPort | Where-Object { $_.Name -like '*DeskHub*' }) -and -not (Test-Path "$startup\DeskHub print.lnk") -and -not (Test-Path "$env:LOCALAPPDATA\DeskHub\Print"))
+Check 'the old printer is removed' (-not (Get-Printer 'DeskHub' -ErrorAction SilentlyContinue))
+Check 'and its port' (-not (Get-PrinterPort | Where-Object { $_.Name -like '*DeskHub*' }))
+Check 'and its start-up shortcut' (-not (Test-Path "$startup\DeskHub print.lnk"))
+Check 'and its files' (-not (Test-Path "$env:LOCALAPPDATA\DeskHub\Print"))
 Start-Sleep 5
 Check 'the companion is running' ((Running 'companion.ps1') -eq 1)
 
