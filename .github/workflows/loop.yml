@@ -1,0 +1,22 @@
+name: Loop
+on: { push: { branches: [tmp-print-loop] } }
+permissions: { contents: read }
+jobs:
+  loop:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4] } }
+    steps:
+      - uses: actions/checkout@v5
+      - shell: powershell
+        run: |
+          $inbox = "$env:LOCALAPPDATA\DeskHub\Print\inbox"
+          Add-PrinterDriver -Name 'Microsoft Print To PDF' -ErrorAction SilentlyContinue
+          foreach ($i in 1..6) {
+            New-Item -ItemType Directory $inbox -Force | Out-Null
+            Add-PrinterPort -Name "$inbox\document.pdf"; Add-Printer -Name 'DeskHub' -DriverName 'Microsoft Print To PDF' -PortName "$inbox\document.pdf"
+            $w = [Diagnostics.Stopwatch]::StartNew(); .\remove-print.ps1; $s = [int]$w.Elapsed.TotalSeconds
+            Write-Host "RESULT $i after ${s}s printer=$([bool](Get-Printer DeskHub -ea 0)) port=$([bool](Get-PrinterPort | ? Name -like '*DeskHub*')) files=$(Test-Path "$env:LOCALAPPDATA\DeskHub\Print")"
+            foreach ($k in 1..30) { if (-not (Get-PrinterPort | ? Name -like '*DeskHub*')) { break }; Start-Sleep 5; Remove-PrinterPort -Name "$inbox\document.pdf" -ea 0 }
+            if ($k -gt 1) { Write-Host "RESULT $i port gone after $($k*5)s more" }
+          }
