@@ -142,7 +142,7 @@ Say ""
 Say "DeskHub - basic installer (no PowerShell needed)"
 Say "This sets up Windows hotkeys, the shortcuts and the automatic restore."
 Say "The on-screen badge and tray icon need PowerShell, so they are not available here."
-Say "The remote mic and printing need PowerShell too."
+Say "The remote mic needs PowerShell too."
 WScript.StdOut.Write ">>> QUESTION: Set up screen privacy this way? Type Y or N, then Enter: "
 If LCase(Left(Trim(WScript.StdIn.ReadLine), 1)) <> "y" Then
     Say "Screen privacy was not changed."

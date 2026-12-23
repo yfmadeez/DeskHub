@@ -1,7 +1,7 @@
 <#
   DeskHub - installer. Run via install.bat (double-click). Safe to run again any time.
   Asks what to install, then sets up only that. Anything you don't pick stays as it is.
-  Options:  -Install <list> what to install, instead of asking: all, or any of screen,block,mic,print
+  Options:  -Install <list> what to install, instead of asking: all, or any of screen,block,mic
             -Yes            no questions: keep hotkeys, install AutoHotkey if Hotkeys=autohotkey.
                             Without -Install, sets up screen privacy only
             -SkipAutoHotkey never install AutoHotkey (falls back to the built-in mode)
@@ -35,10 +35,10 @@ $earlier = $folders | Where-Object { $_ -and (Test-Path (Join-Path $_ 'config.in
 $hasScreen = Test-Path "$programs\DeskHub\Go Dark.lnk"
 $hasBlock  = $hasScreen -and $earlier -and (Select-String -Path (Join-Path $earlier 'config.ini') -Pattern '^BlockInput=1' -Quiet)
 $hasMic    = Test-Path "$startup\DeskHub remote mic.lnk"
-$hasPrint  = [bool](Get-Printer -Name 'DeskHub' -ErrorAction SilentlyContinue)
+$hadPrint  = (Test-Path "$startup\DeskHub print.lnk") -or (Get-Printer -Name 'DeskHub' -ErrorAction SilentlyContinue)
 
 # ---------------------------------------------------------------------------
-$all  = 'screen', 'block', 'mic', 'print'
+$all  = 'screen', 'block', 'mic'
 $pick = @()
 if ($Install) {
     $pick = @($Install.ToLower() -split '[,\s]+' | Where-Object { $_ })
@@ -59,25 +59,24 @@ if ($Install) {
     Show-Item 1 'Screen privacy'               'Turn this monitor black with a hotkey.' $(if ($hasScreen) { $done } elseif ($hasOld) { 'you have Screen Privacy' })
     Show-Item 2 'Block keyboard and mouse'     'Going dark also blocks them here. Includes 1.' $(if ($hasBlock) { $done })
     Show-Item 3 'Remote mic'                   'Slack, Zoom and other apps here hear you.' $(if ($hasMic) { $done })
-    Show-Item 4 'Printing'                     'Print here or where you are sitting.' $(if ($hasPrint) { $done })
     Show-Item A 'Full suite'                   'Everything above.'
     Show-Item Q 'Quit'                         'Change nothing.'
     Write-Host ''
     Write-Host 'Anything you do not pick stays as it is.'
     if ($hasOld) {
-        Write-Host 'Screen Privacy keeps working if you pick only 3 or 4. With 1, 2 or A, DeskHub takes its place'
+        Write-Host 'Screen Privacy keeps working if you pick only 3. With 1, 2 or A, DeskHub takes its place'
         Write-Host 'and keeps your hotkeys and settings.'
     }
-    Write-Host '>>> QUESTION: Type the numbers you want, for example 3,4 - or A for everything. Then Enter.' -ForegroundColor Yellow
+    Write-Host '>>> QUESTION: Type the numbers you want, for example 1,3 - or A for everything. Then Enter.' -ForegroundColor Yellow
     foreach ($try in 1..5) {
-        $answer = "$(Read-Host '[1-4, A or Q]')".Trim()
+        $answer = "$(Read-Host '[1-3, A or Q]')".Trim()
         if ($answer -match '^(q|quit)$') { break }
         if ($answer -match '^(a|all|full|full suite)$') { $pick = $all; break }
-        if ($answer -match '^[1-4][1-4,\s]*$') {
-            $pick = @([regex]::Matches($answer, '[1-4]') | ForEach-Object { $all[[int]$_.Value - 1] })
+        if ($answer -match '^[1-3][1-3,\s]*$') {
+            $pick = @([regex]::Matches($answer, '[1-3]') | ForEach-Object { $all[[int]$_.Value - 1] })
             break
         }
-        Write-Host '  Type one or more of 1, 2, 3 and 4 (for example 3,4), or A, or Q.' -ForegroundColor Yellow
+        Write-Host '  Type one or more of 1, 2 and 3 (for example 1,3), or A, or Q.' -ForegroundColor Yellow
     }
     if (-not $pick) { Write-Host 'Nothing was changed.'; exit 0 }
 }
@@ -93,9 +92,10 @@ if ($pick -contains 'mic') {
     try { & (Join-Path $dir 'install-mic.ps1') -Yes:$Yes }
     catch { Write-Host "Could not set up the remote mic: $($_.Exception.Message)" -ForegroundColor Yellow }
 }
-if ($pick -contains 'print') {
-    try { & (Join-Path $dir 'install-print.ps1') -Yes:$Yes }
-    catch { Write-Host "Could not set up printing: $($_.Exception.Message)" -ForegroundColor Yellow }
+if ($hadPrint) {
+    # Earlier versions could set up printing. It is no longer part of DeskHub, and would stop working
+    Step 'Printing (removed from DeskHub)'
+    & (Join-Path $dir 'remove-print.ps1')
 }
 if ($failed) { exit 1 }
 

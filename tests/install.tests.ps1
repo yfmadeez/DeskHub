@@ -31,7 +31,7 @@ function New-Lnk($path) {
 }
 function Add-ScreenPrivacy {
     New-Item -ItemType Directory $old, "$programs\Screen Privacy" -Force | Out-Null
-    $text = $config -replace '(?m)^(BlockInput|BlockInputTimeout|Mic\w+|PrintPage)=.*\n', '' -replace 'HotkeyDark=[^\r\n]*', 'HotkeyDark=Ctrl+Alt+K' `
+    $text = $config -replace '(?m)^(BlockInput|BlockInputTimeout|Mic\w+|Normal\w+|Low\w+)=.*\n', '' -replace 'HotkeyDark=[^\r\n]*', 'HotkeyDark=Ctrl+Alt+K' `
         -replace 'HotkeyOn=[^\r\n]*', 'HotkeyOn=Ctrl+Shift+F9' -replace 'IndicatorText=[^\r\n]*', 'IndicatorText=IT IS $1 DARK'
     [IO.File]::WriteAllText("$old\config.ini", $text)
     Set-Content "$old\saved_brightness.txt" '63'
@@ -53,39 +53,45 @@ Install 'hello', 'q'
 Check 'a wrong answer asks again' ($output -match 'Type one or more of')
 Check 'nothing was changed' ($output -match 'Nothing was changed' -and -not (Test-Path "$programs\DeskHub"))
 
-Write-Host '--- only the mic and printing, next to Screen Privacy'
-Install '3,4', 'n'          # n = VB-CABLE
+Write-Host '--- only the mic, next to Screen Privacy'
+Install '3', 'n'          # n = VB-CABLE
 Check 'it says that Screen Privacy is here' ($output -match 'you have Screen Privacy')
 Check 'no question about hotkeys' ($output -notmatch 'Pick your own')
 Check 'the mic is set up' (Test-Path "$startup\DeskHub remote mic.lnk")
-Check 'printing is set up' ((Test-Path "$startup\DeskHub print.lnk") -and (Get-Printer 'DeskHub' -ErrorAction SilentlyContinue))
 Check 'screen privacy is not set up' (-not (Test-Path "$programs\DeskHub\Go Dark.lnk") -and -not (Has-Task 'DeskHub - restore'))
 Check 'Screen Privacy is untouched' ((Test-Path "$startup\Screen privacy companion.lnk") -and (Has-Task $oldTask) -and (Test-Path "$old\dark.flag"))
 Check 'and so is its desktop shortcut' ($ws.CreateShortcut("$desk\Screen OFF.lnk").WorkingDirectory -eq $old)
 Reset
-Check 'uninstalling removes the mic and printing' (-not (Get-ChildItem $startup -Filter 'DeskHub*') -and -not (Get-Printer 'DeskHub' -ErrorAction SilentlyContinue))
+Check 'uninstalling removes the mic' (-not (Get-ChildItem $startup -Filter 'DeskHub*'))
 Check 'uninstalling leaves Screen Privacy alone' ((Test-Path "$startup\Screen privacy companion.lnk") -and (Has-Task $oldTask) -and (Test-Path "$desk\Screen OFF.lnk"))
 
-Write-Host '--- full suite, over Screen Privacy'
+Write-Host '--- full suite, over Screen Privacy, with the printing of an earlier version'
+$inbox = "$env:LOCALAPPDATA\DeskHub\Print\inbox"
+New-Item -ItemType Directory $inbox -Force | Out-Null
+Add-PrinterDriver -Name 'Microsoft Print To PDF' -ErrorAction SilentlyContinue
+Add-PrinterPort -Name "$inbox\document.pdf"
+Add-Printer -Name 'DeskHub' -DriverName 'Microsoft Print To PDF' -PortName "$inbox\document.pdf"
+New-Lnk "$startup\DeskHub print.lnk"
 Install 'a', 'n'            # n = VB-CABLE
 Check 'no question about hotkeys or the taskbar' ($output -notmatch 'Pick your own|so you can pin it')
 Check 'the hotkeys are kept' ((Setting 'HotkeyDark') -eq 'Ctrl+Alt+K' -and (Setting 'HotkeyOn') -eq 'Ctrl+Shift+F9')
 Check 'other settings are kept' ((Setting 'IndicatorText') -eq 'IT IS $1 DARK')
-Check 'settings that only DeskHub has are still there' ((Setting 'PrintPage') -like 'https*' -and (Setting 'BlockInputTimeout') -eq '10')
+Check 'settings that only DeskHub has are still there' ((Setting 'MicPage') -like 'https*' -and (Setting 'BlockInputTimeout') -eq '10')
 Check 'blocking is on' ((Setting 'BlockInput') -eq '1')
 Check 'the saved brightness is kept' ((Get-Content "$dir\saved_brightness.txt") -eq '63')
 Check 'the screen stays dark, now by DeskHub' ((Test-Path "$dir\dark.flag") -and -not (Test-Path "$old\dark.flag"))
 Check 'Screen Privacy is replaced' (-not (Test-Path "$startup\Screen privacy companion.lnk") -and -not (Test-Path "$programs\Screen Privacy") -and -not (Has-Task $oldTask))
-Check 'DeskHub is set up' ((Has-Task 'DeskHub - restore') -and (Test-Path "$startup\DeskHub companion.lnk") -and (Test-Path "$startup\DeskHub remote mic.lnk") -and (Get-Printer 'DeskHub'))
+Check 'DeskHub is set up' ((Has-Task 'DeskHub - restore') -and (Test-Path "$startup\DeskHub companion.lnk") -and (Test-Path "$startup\DeskHub remote mic.lnk"))
+Check 'the printing of an earlier version is removed' (-not (Get-Printer 'DeskHub' -ErrorAction SilentlyContinue) -and -not (Get-PrinterPort | Where-Object { $_.Name -like '*DeskHub*' }) -and -not (Test-Path "$startup\DeskHub print.lnk") -and -not (Test-Path "$env:LOCALAPPDATA\DeskHub\Print"))
 Start-Sleep 5
 Check 'the companion is running' ((Running 'companion.ps1') -eq 1)
 
 Write-Host '--- again, only screen privacy'
 Install '1'
-Check 'it says what is set up' ([regex]::Matches($output, 'already set up').Count -ge 4)
+Check 'it says what is set up' ([regex]::Matches($output, 'already set up').Count -ge 3)
 Check 'no questions, same hotkeys' ($output -notmatch 'Pick your own|so you can pin it' -and (Setting 'HotkeyDark') -eq 'Ctrl+Alt+K')
 Check 'blocking stays on, although it was not picked' ((Setting 'BlockInput') -eq '1')
-Check 'the mic and printing are still there' ((Test-Path "$startup\DeskHub remote mic.lnk") -and (Get-Printer 'DeskHub'))
+Check 'the mic is still there' (Test-Path "$startup\DeskHub remote mic.lnk")
 Reset
 Check 'nothing is left' (-not (Has-Task 'DeskHub - restore') -and -not (Get-ChildItem $startup -Filter 'DeskHub*') -and -not (Test-Path "$desk\Screen OFF.lnk") -and (Running 'companion.ps1') -eq 0)
 
@@ -93,7 +99,7 @@ Write-Host '--- only blocking, on a new PC'
 Install '2', 'Ctrl+Alt+J', 'Ctrl+Alt+L', 'n'       # n = taskbar
 Check 'it asks for hotkeys' ((Setting 'HotkeyDark') -eq 'Ctrl+Alt+J' -and (Setting 'HotkeyOn') -eq 'Ctrl+Alt+L')
 Check 'screen privacy comes with it' ((Test-Path "$startup\DeskHub companion.lnk") -and (Setting 'BlockInput') -eq '1')
-Check 'the mic and printing do not' (-not (Test-Path "$startup\DeskHub remote mic.lnk") -and -not (Get-Printer 'DeskHub' -ErrorAction SilentlyContinue))
+Check 'the mic does not' (-not (Test-Path "$startup\DeskHub remote mic.lnk"))
 Reset
 
 Write-Host '--- the basic installer, over Screen Privacy'

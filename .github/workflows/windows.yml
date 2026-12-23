@@ -56,3 +56,13 @@ jobs:
       - uses: actions/checkout@v5
       - name: Pick what to install, next to and over Screen Privacy
         run: .\tests\install.tests.ps1
+  screen:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+      - name: Going dark and back on
+        run: .\tests\screen.tests.ps1
