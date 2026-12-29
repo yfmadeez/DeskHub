@@ -3,6 +3,7 @@
 // The Remote Mic app on the computer you control. remote-mic.ps1 shows this page in its window.
 
 const READY_GAP_MS = 30000;    // announce this computer at most this often
+const LINK_REUSE_MS = 300000;  // copying again within this time gives the same link
 const CABLE = /vb-audio|cable in/i;
 
 const params = new URLSearchParams(location.search);
@@ -14,7 +15,7 @@ const player = $('player');
 let session = '';              // the call being answered
 let lastReady = 0;
 let readyTimer = null;
-let waiting = null;            // { s, conn }: the connection that the last copied link offers
+let waiting = null;            // { s, conn, link, made }: the connection that the last copied link offers
 const seen = new Set();        // calls already answered
 
 function statusChanged(state, text) {
@@ -38,7 +39,9 @@ function link() {
 
 // The copied link also carries this side of a connection, for networks without the pairing server.
 // The QR code does not, because it would become too dense to scan.
+// Copying again gives the same link for a while, so the one already opened elsewhere keeps working.
 async function linkWithOffer() {
+  if (waiting && waiting.link && Date.now() - waiting.made < LINK_REUSE_MS) return waiting.link;
   dropWaiting();
   const s = crypto.randomUUID().slice(0, 8);
   const conn = makeConnection(() => {
@@ -47,14 +50,16 @@ async function linkWithOffer() {
     waitForCall();
     $('replyNote').textContent = 'The connection was lost, or one of the networks blocks direct connections. Click "Copy mic link" to try again.';
   });
-  waiting = { s, conn };
+  const mine = waiting = { s, conn, link: '', made: Date.now() };
   conn.addEventListener('track', (ev) => { if (conn === pc) play(new MediaStream([ev.track])); });
   conn.addTransceiver('audio', { direction: 'recvonly' });
   // Closes at once when the other side stops, which the pairing server would otherwise tell us.
   conn.createDataChannel('end').addEventListener('close', () => { if (conn === pc) { byHand = false; endCall(); waitForCall(); } });
   await conn.setLocalDescription(await conn.createOffer());
   await gathered(conn);
-  return `${link()}&o=${await packText(JSON.stringify({ s, sdp: conn.localDescription.sdp }))}`;
+  mine.link = `${link()}&o=${await packText(JSON.stringify({ s, sdp: conn.localDescription.sdp }))}`;
+  if (mine !== waiting) throw new Error('A new link was made meanwhile.');
+  return mine.link;
 }
 
 function dropWaiting() {
@@ -67,13 +72,16 @@ async function useReply(text) {
   try {
     msg = await unseal(text.replace(/\s+/g, ''), channel.key);
   } catch (e) {
+    log('reply code: not readable with this link');
     $('replyNote').textContent = 'That is not a complete reply code for this link. Copy it again on the mic page.';
     return;
   }
   if (!waiting || msg.s !== waiting.s) {
+    log('reply code: for an older link');
     $('replyNote').textContent = 'That reply code belongs to an older link. Click "Copy mic link" and open the new link where you are sitting.';
     return;
   }
+  log(`reply code: accepted, the other side's addresses: ${addressKinds(msg.sdp)}`);
   const { conn } = waiting;
   waiting = null;
   clearTimeout(readyTimer);
@@ -130,6 +138,11 @@ function endCall() {
 }
 
 // ---------- answering ----------
+
+// The copied link works without the pairing server, so this is not an error here.
+function onChannelProblem() {
+  setStatus('off', 'Ready. The pairing server does not answer here, so use "Copy mic link" and the reply code, not the QR code.');
+}
 
 function onChannelOpen() {
   if (!connected() && !byHand) waitForCall();
@@ -196,6 +209,7 @@ async function refreshOutputs() {
   // whatever the default speaker plays. The driver has two inputs, "CABLE Input" and "CABLE In 16ch".
   const best = cables.find((d) => !isDefault(d) && !/16\s*ch/i.test(d.label)) || cables.find((d) => !isDefault(d)) || cables[0];
   const chosen = real.find((d) => d.deviceId === load('outId', '')) || best;
+  log(`outputs: ${real.length}, virtual cable ${chosen && CABLE.test(chosen.label) ? 'chosen' : cables.length ? 'found but not chosen' : 'not found'}`);
   $('outSelect').replaceChildren(...real.map((d) => new Option(d.label || 'Unnamed device', d.deviceId, false, d === chosen)));
   if (!chosen) $('outSelect').prepend(new Option('No virtual cable found', '', false, true));
   await setOutput(chosen ? chosen.deviceId : '');
@@ -218,10 +232,23 @@ async function setOutput(id) {
 
 // ---------- window ----------
 
+// Preparing the link can take a few seconds, and the browser only allows copying while this window is
+// in front. So if that fails, the link is ready and the next click copies it at once.
 $('copyLink').onclick = async () => {
-  await navigator.clipboard.writeText(await linkWithOffer());
-  $('copyLink').textContent = 'Copied';
-  setTimeout(() => { $('copyLink').textContent = 'Copy mic link'; }, 1500);
+  const button = $('copyLink');
+  button.disabled = true;
+  button.textContent = 'Preparing the link…';
+  let label = 'Copied';
+  try {
+    await navigator.clipboard.writeText(await linkWithOffer());
+    log('link: copied');
+  } catch (e) {
+    log(`link: not copied: ${e.message}`);
+    label = 'Not copied. Click again.';
+  }
+  button.disabled = false;
+  button.textContent = label;
+  setTimeout(() => { if (!button.disabled) button.textContent = 'Copy mic link'; }, label === 'Copied' ? 1500 : 6000);
 };
 $('replyIn').oninput = (ev) => {
   const text = ev.target.value;
