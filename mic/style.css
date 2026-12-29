@@ -20,6 +20,7 @@ button { padding: 8px 14px; font: inherit; border: 1px solid #c4c7cc; border-rad
 button.primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }
 button:disabled { opacity: .5; cursor: default; }
 .hint { color: #5f6368; margin: 8px 0 0; }
+.log { margin-top: 20px; }
 .big { font-size: 15px; padding: 10px 18px; margin-bottom: 6px; }
 #qr { display: block; margin: 12px 0; width: 180px; height: 180px; image-rendering: pixelated; }
 @media (min-width: 640px) { body[data-role="send"] main { max-width: 460px; margin: 24px auto; } }

@@ -14,6 +14,7 @@
 const ROLE = document.body.dataset.role;         // send or receive
 const MAX_CLOCK_DIFFERENCE_MS = 300000;          // older messages are ignored
 const MAX_MESSAGE = 4096;                        // ntfy's limit
+const SERVER_WAIT_MS = 10000;                    // after this long without an answer, say so
 const DEFAULT_SERVER = 'https://ntfy.sh';
 const DEFAULT_STUN = 'stun:stun.l.google.com:19302';
 
@@ -33,8 +34,46 @@ let pc = null;
 let byHand = false;            // connecting with a reply code, so the pairing server does not matter
 let meter = null;
 
+// ---------- debug log ----------
+
+// Kept only in memory, for "Copy debug log". It must never hold the link, its code or an address, so
+// log only fixed words and error messages, from which anything that looks like one is removed.
+const logLines = [];
+
+function log(text) {
+  const clean = String(text)
+    .replace(/[\w+/=-]{20,}/g, '[removed]')
+    .replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, '[address]')
+    .replace(/[0-9a-f]*(:[0-9a-f]*){3,}/gi, '[address]');
+  logLines.push(`${new Date().toTimeString().slice(0, 8)} ${clean}`);
+  if (logLines.length > 300) logLines.shift();
+}
+
+window.addEventListener('error', (ev) => log(`page error: ${ev.message}`));
+window.addEventListener('unhandledrejection', (ev) => log(`page error: ${ev.reason && ev.reason.message}`));
+
+// Which kinds of address were found, for example "host/udp 2, srflx/udp 1". Direct connections between
+// two networks need a srflx one on each side.
+function addressKinds(sdp) {
+  const kinds = {};
+  for (const [, protocol, kind] of sdp.matchAll(/^a=candidate:\S+ \d+ (\S+) .* typ (\S+)/gm)) {
+    const k = `${kind}/${protocol.toLowerCase()}`;
+    kinds[k] = (kinds[k] || 0) + 1;
+  }
+  return Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ') || 'none';
+}
+
+$('copyLog').onclick = async () => {
+  const button = $('copyLog');
+  const text = [`Remote Mic debug log, ${ROLE} side, ${new Date().toDateString()}`, navigator.userAgent, ...logLines].join('\n');
+  const ok = await navigator.clipboard.writeText(text).then(() => true, () => false);
+  button.textContent = ok ? 'Copied' : 'Could not copy. Click again.';
+  setTimeout(() => { button.textContent = 'Copy debug log'; }, 1500);
+};
+
 // state: off, busy, live, muted or error. Each side adds what else has to follow it.
 function setStatus(state, text) {
+  if ($('status').textContent !== text) log(`status: ${text}`);
   $('status').className = state;
   $('status').textContent = text;
   statusChanged(state, text);
@@ -81,10 +120,23 @@ async function openChannel() {
   const topic = 'deskhub-' + Array.from(id, (b) => b.toString(16).padStart(2, '0')).join('');
   const events = new EventSource(`${server}/${topic}/sse`);
   channel = { topic, key, events };
+  // Some networks neither let the server answer nor report an error.
+  const silent = setTimeout(() => {
+    if (!channel || channel.events !== events) return;
+    log('pairing server: no answer yet');
+    if (!connected() && !byHand) onChannelProblem();
+  }, SERVER_WAIT_MS);
   // Both the browser and ntfy fire an "open" event. Only ntfy's means that messages will now arrive.
-  events.addEventListener('open', (ev) => { if (ev instanceof MessageEvent) onChannelOpen(); });
+  events.addEventListener('open', (ev) => {
+    if (!(ev instanceof MessageEvent)) { log('pairing server: connected'); return; }
+    clearTimeout(silent);
+    log('pairing server: listening');
+    onChannelOpen();
+  });
   events.addEventListener('error', () => {
-    if (!connected() && !byHand) setStatus('error', 'Cannot reach the pairing server. Trying again…');
+    clearTimeout(silent);
+    log(`pairing server: connection error${events.readyState === EventSource.CLOSED ? ', gave up for a minute' : ''}`);
+    if (channel && channel.events === events && !connected() && !byHand) onChannelProblem();
     // The browser gives up for good after some errors, for example "too many requests".
     if (events.readyState === EventSource.CLOSED) {
       setTimeout(() => { if (channel && channel.events === events) openChannel(); }, 60000);
@@ -102,6 +154,7 @@ async function openChannel() {
       if (!connected()) setStatus('error', 'The clocks of the two computers differ by more than 5 minutes. Correct the time and try again.');
       return;
     }
+    log(`received: ${msg.kind}`);
     onMessage(msg);
   };
 }
@@ -140,7 +193,11 @@ async function send(msg) {
   if (body.length > MAX_MESSAGE) throw new Error('The connection details are too long to send.');
   // cache=no, firebase=no: the server passes the message on and does not keep it.
   const r = await fetch(`${server}/${channel.topic}?cache=no&firebase=no`, { method: 'POST', body, signal: AbortSignal.timeout(8000) })
-    .catch(() => { throw new Error(`The pairing server (${new URL(server).host}) does not work on this network.`); });
+    .catch((e) => {
+      log(`sending ${msg.kind}: ${e.name} ${e.message}`);
+      throw new Error(`The pairing server (${new URL(server).host}) does not work on this network.`);
+    });
+  log(`sending ${msg.kind}: answer ${r.status}`);
   if (r.status === 429) throw new Error('The pairing server is limiting messages.');
   if (!r.ok) throw new Error(`The pairing server answered with error ${r.status}.`);
 }
@@ -161,7 +218,9 @@ function newConnection(onLost) {
 // Its events count only while it is the current connection.
 function makeConnection(onLost) {
   const conn = new RTCPeerConnection({ iceServers: [{ urls: stun }] });
+  conn.addEventListener('iceconnectionstatechange', () => log(`path: ${conn.iceConnectionState}`));
   conn.addEventListener('connectionstatechange', () => {
+    log(`connection: ${conn.connectionState}`);
     if (conn !== pc) return;
     const s = conn.connectionState;
     if (s === 'connected') {
@@ -179,7 +238,12 @@ function makeConnection(onLost) {
 
 // Wait until the network addresses are in the description, so one message is enough.
 function gathered(conn) {
-  return new Promise((resolve) => {
+  return new Promise((done) => {
+    const began = Date.now();
+    const resolve = () => {
+      log(`own addresses after ${Date.now() - began} ms (${conn.iceGatheringState}): ${addressKinds(conn.localDescription ? conn.localDescription.sdp : '')}`);
+      done();
+    };
     if (conn.iceGatheringState === 'complete') { resolve(); return; }
     const timer = setTimeout(resolve, 4000);
     conn.addEventListener('icegatheringstatechange', () => {

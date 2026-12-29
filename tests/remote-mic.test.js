@@ -73,7 +73,9 @@ async function loudest(p) {
   // The same again on a network where the pairing server refuses everything: with a reply code
   refusing = true;
   const page2 = await edge.newPage();
-  await page2.goto(await receiver.evaluate(() => linkWithOffer()));
+  const copied = await receiver.evaluate(() => linkWithOffer());
+  assert.strictEqual(await receiver.evaluate(() => linkWithOffer()), copied, 'copying again keeps the link that is already open elsewhere');
+  await page2.goto(copied);
   await page2.click('#connect');
   await until(page2, /One more step/);
   await receiver.fill('#replyIn', await page2.inputValue('#replyCode'));
@@ -82,6 +84,10 @@ async function loudest(p) {
   assert(await loudest(receiver) > 5, 'the receiver hears the mic after pairing with a reply code');
   await receiver.evaluate(() => makeNewLink());
   await until(page2, /ended the connection/);
+  const log = (await receiver.evaluate(() => logLines.join('\n'))) + (await page2.evaluate(() => logLines.join('\n')));
+  console.log(log);
+  assert(/reply code: accepted/.test(log), 'the debug log follows the pairing');
+  assert(!/\d+\.\d+\.\d+\.\d+|deskhub-[0-9a-f]{6}/.test(log), 'the debug log has no addresses or topic');
   console.log('OK');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

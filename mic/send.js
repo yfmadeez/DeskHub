@@ -200,6 +200,10 @@ function retry(reason) {
   retryTimer = setTimeout(call, pause);
 }
 
+function onChannelProblem() {
+  setStatus('error', 'Cannot reach the pairing server. Trying again…');
+}
+
 function onChannelOpen() {
   if (wanted && !byHand && !connected()) call();
 }
@@ -242,6 +246,7 @@ async function openLink() {
   $('codePanel').hidden = true;
   $('sendPanel').hidden = false;
   if (packedOffer) offer = await unpackText(packedOffer).then(JSON.parse).catch(() => null);
+  log(offer ? `link: with the other side's addresses: ${addressKinds(offer.sdp)}` : 'link: without the other side\'s addresses');
   openChannel().catch((e) => setStatus('error', 'Could not start: ' + e.message));
 }
 
