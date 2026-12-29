@@ -7,6 +7,9 @@
 // The sound goes directly between the two over encrypted WebRTC. To find each other they swap a few
 // short messages through a public ntfy server. Those messages are encrypted with a key made from the
 // code in the link, so the server can neither read nor fake them.
+//
+// Some networks cannot use that server. So the copied link also carries the receiver's side of the
+// connection, and the page can give its side back as a reply code to paste into the Remote Mic app.
 
 const ROLE = document.body.dataset.role;         // send or receive
 const MAX_CLOCK_DIFFERENCE_MS = 300000;          // older messages are ignored
@@ -27,6 +30,7 @@ let stun = DEFAULT_STUN;
 let code = '';                 // the secret in the link
 let channel = null;            // { topic, key, events } while there is a code
 let pc = null;
+let byHand = false;            // connecting with a reply code, so the pairing server does not matter
 let meter = null;
 
 // state: off, busy, live, muted or error. Each side adds what else has to follow it.
@@ -80,7 +84,7 @@ async function openChannel() {
   // Both the browser and ntfy fire an "open" event. Only ntfy's means that messages will now arrive.
   events.addEventListener('open', (ev) => { if (ev instanceof MessageEvent) onChannelOpen(); });
   events.addEventListener('error', () => {
-    if (!connected()) setStatus('error', 'Cannot reach the pairing server. Trying again…');
+    if (!connected() && !byHand) setStatus('error', 'Cannot reach the pairing server. Trying again…');
     // The browser gives up for good after some errors, for example "too many requests".
     if (events.readyState === EventSource.CLOSED) {
       setTimeout(() => { if (channel && channel.events === events) openChannel(); }, 60000);
@@ -106,6 +110,17 @@ async function pipe(bytes, transform) {
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer());
 }
 
+// Compressed text for the link: base64 with the characters that are safe in an address.
+async function packText(text) {
+  const bytes = await pipe(bytesOf(text), new CompressionStream('deflate-raw'));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function unpackText(packed) {
+  const bytes = Uint8Array.from(atob(packed.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw')));
+}
+
 async function seal(msg, key) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const packed = await pipe(bytesOf(JSON.stringify(msg)), new CompressionStream('deflate-raw'));
@@ -124,8 +139,8 @@ async function send(msg) {
   const body = await seal(Object.assign({ from: ROLE, t: Date.now() }, msg), channel.key);
   if (body.length > MAX_MESSAGE) throw new Error('The connection details are too long to send.');
   // cache=no, firebase=no: the server passes the message on and does not keep it.
-  const r = await fetch(`${server}/${channel.topic}?cache=no&firebase=no`, { method: 'POST', body })
-    .catch(() => { throw new Error(`The pairing server (${new URL(server).host}) refused or cannot be reached from this network.`); });
+  const r = await fetch(`${server}/${channel.topic}?cache=no&firebase=no`, { method: 'POST', body, signal: AbortSignal.timeout(8000) })
+    .catch(() => { throw new Error(`The pairing server (${new URL(server).host}) does not work on this network.`); });
   if (r.status === 429) throw new Error('The pairing server is limiting messages.');
   if (!r.ok) throw new Error(`The pairing server answered with error ${r.status}.`);
 }
@@ -139,8 +154,13 @@ function closeConnection() {
 
 function newConnection(onLost) {
   closeConnection();
+  pc = makeConnection(onLost);
+  return pc;
+}
+
+// Its events count only while it is the current connection.
+function makeConnection(onLost) {
   const conn = new RTCPeerConnection({ iceServers: [{ urls: stun }] });
-  pc = conn;
   conn.addEventListener('connectionstatechange', () => {
     if (conn !== pc) return;
     const s = conn.connectionState;
@@ -150,7 +170,8 @@ function newConnection(onLost) {
       onLost();
     } else if (s === 'disconnected') {
       setStatus('busy', 'Connection interrupted…');
-      setTimeout(() => { if (conn === pc && !connected()) onLost(); }, 8000);
+      // Connecting by hand again takes effort, so then wait until the browser gives up by itself.
+      if (!byHand) setTimeout(() => { if (conn === pc && !connected()) onLost(); }, 8000);
     }
   });
   return conn;

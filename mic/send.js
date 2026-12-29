@@ -14,6 +14,8 @@ let session = '';              // id of the latest call
 let attempts = 0;
 let retryTimer = null;
 let wakeLock = null;
+let offer = null;              // { s, sdp }: the remote computer's side, when the link carries it
+let keepTrying = null;
 
 function statusChanged() {
   $('connect').textContent = wanted ? 'Stop mic' : 'Start mic';
@@ -24,6 +26,7 @@ function statusChanged() {
 function onConnected() {
   attempts = 0;
   clearTimeout(retryTimer);
+  $('replyPanel').hidden = true;
   setStatus(muted ? 'muted' : 'live', muted ? 'Connected. Your mic is muted.' : 'Connected. Your mic is live.');
 }
 
@@ -92,8 +95,11 @@ function connect() {
 }
 
 function disconnect(reason) {
-  if (session) send({ kind: 'bye', s: session }).catch(() => {});
+  if (session && !byHand) send({ kind: 'bye', s: session }).catch(() => {});
   wanted = false;
+  byHand = false;
+  clearInterval(keepTrying);
+  $('replyPanel').hidden = true;
   session = '';
   clearTimeout(retryTimer);
   closeConnection();
@@ -123,17 +129,66 @@ async function call() {
     if (!current()) return;
     await send({ kind: 'offer', s: mine, sdp: conn.localDescription.sdp });
   } catch (e) {
-    if (current()) retry(e.message);
+    if (!current()) return;
+    if (offer) connectByHand();
+    else retry(`${e.message} On the remote computer, click "Copy mic link" and open that link here.`);
     return;
   }
   if (!current() || connected()) return;
   retryTimer = setTimeout(() => {
     if (!current() || connected()) return;
+    // No answer, though our message was accepted: the server may be refusing the other side's messages.
+    if (offer && conn.signalingState !== 'stable') { connectByHand(); return; }
     // An answer arrived but no sound path was found: the usual sign of a strict network.
     retry(conn.signalingState === 'stable'
       ? 'The remote computer answered, but this network blocks the direct connection. Your phone on mobile data may work.'
       : 'The remote computer did not answer. Is this its newest link?');
   }, ANSWER_WAIT_MS);
+}
+
+// Without the pairing server: answer the offer in the link, and let the person carry the answer over.
+async function connectByHand() {
+  clearTimeout(retryTimer);
+  byHand = true;
+  const mine = session = crypto.randomUUID();
+  const current = () => wanted && session === mine;
+  setStatus('busy', 'Preparing a reply code…');
+  // Until the reply code is pasted nobody answers, so a failure before that means nothing.
+  let joined = false;
+  const lost = 'On the remote computer, click "Copy mic link" and open the new link here.';
+  const conn = newConnection(() => { if (joined) disconnect(`Connection lost. ${lost}`); });
+  conn.addEventListener('connectionstatechange', () => {
+    if (conn.connectionState === 'connected') { joined = true; clearInterval(keepTrying); }
+  });
+  conn.addEventListener('datachannel', (ev) => {
+    ev.channel.addEventListener('close', () => { if (conn === pc) disconnect('The remote computer ended the connection. Your mic is off.'); });
+  });
+  try {
+    await conn.setRemoteDescription({ type: 'offer', sdp: offer.sdp });
+    const [line] = conn.getTransceivers();
+    line.direction = 'sendonly';
+    await line.sender.replaceTrack(mic);
+    await conn.setLocalDescription(await conn.createAnswer());
+    await gathered(conn);
+    if (!current()) return;
+    $('replyCode').value = await seal({ kind: 'reply', s: offer.s, sdp: conn.localDescription.sdp }, channel.key);
+  } catch (e) {
+    if (current()) disconnect(`This link does not work any more (${e.message}). ${lost}`);
+    return;
+  }
+  if (!current()) return;
+  $('replyPanel').hidden = false;
+  setStatus('busy', 'One more step: copy the reply code and paste it into Remote Mic on the remote computer.');
+  // The browser stops knocking on the other side's door after some seconds, and most routers only let
+  // the other side in while it does. So start again regularly until the code was pasted. An address that
+  // the browser already has is ignored, so give each one a new label (the "foundation") every time.
+  const doors = offer.sdp.split(/\r?\n/).filter((l) => l.startsWith('a=candidate:')).map((l) => l.slice(l.indexOf(' ')));
+  let round = 0;
+  clearInterval(keepTrying);
+  keepTrying = setInterval(() => {
+    round += 1;
+    doors.forEach((door, i) => conn.addIceCandidate({ candidate: `candidate:${round}${i}${door}`, sdpMLineIndex: 0 }).catch(() => {}));
+  }, 5000);
 }
 
 function retry(reason) {
@@ -146,11 +201,11 @@ function retry(reason) {
 }
 
 function onChannelOpen() {
-  if (wanted && !connected()) call();
+  if (wanted && !byHand && !connected()) call();
 }
 
 function onMessage(msg) {
-  if (!wanted) return;
+  if (!wanted || byHand) return;
   if (msg.kind === 'ready') {
     attempts = 0;
     call();
@@ -171,18 +226,22 @@ async function keepAwake() {
 
 // ---------- page ----------
 
+let packedOffer = '';
+
 // Accepts a whole link or just the code.
 function readLink(text) {
   const p = new URLSearchParams(text.includes('#') ? text.slice(text.indexOf('#') + 1) : 'c=' + text.trim());
   code = cleanCode(p.get('c') || '');
   server = p.get('s') || DEFAULT_SERVER;
   stun = p.get('u') || DEFAULT_STUN;
+  packedOffer = p.get('o') || '';
   return !!code;
 }
 
-function openLink() {
+async function openLink() {
   $('codePanel').hidden = true;
   $('sendPanel').hidden = false;
+  if (packedOffer) offer = await unpackText(packedOffer).then(JSON.parse).catch(() => null);
   openChannel().catch((e) => setStatus('error', 'Could not start: ' + e.message));
 }
 
@@ -194,6 +253,11 @@ $('mute').onclick = () => {
   if (mic) mic.enabled = !muted;
   if (connected()) onConnected(); else statusChanged();
 };
+$('copyReply').onclick = async () => {
+  await navigator.clipboard.writeText($('replyCode').value).catch(() => { $('replyCode').select(); document.execCommand('copy'); });
+  $('copyReply').textContent = 'Copied';
+  setTimeout(() => { $('copyReply').textContent = 'Copy reply code'; }, 1500);
+};
 $('micSelect').onchange = (ev) => { save('micId', ev.target.value); switchMic(); };
 $('optNoise').onchange = (ev) => { save('noise', ev.target.checked); switchMic(); };
 $('optEcho').onchange = (ev) => { save('echo', ev.target.checked); switchMic(); };
@@ -202,7 +266,7 @@ $('useCode').onclick = () => {
   else $('codeNote').textContent = 'That is not a complete link or code. Copy it again on the remote computer.';
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
-window.addEventListener('online', () => { if (wanted && !connected()) { attempts = 0; call(); } });
+window.addEventListener('online', () => { if (wanted && !byHand && !connected()) { attempts = 0; call(); } });
 window.addEventListener('hashchange', () => location.reload());
 
 if (readLink(location.hash)) openLink();
