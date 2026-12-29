@@ -113,7 +113,7 @@ Where you sit, nothing is installed and there's no sign-in, so this also works o
 Think of it as a private phone call from the web page to the office PC, which then feeds the call into Slack as if a microphone were plugged in there.
 
 1. **The link is the phone number and the key.** Remote Mic on the office PC makes a link with a long random code in it. Only someone with that link can connect.
-2. **The page asks to connect.** When you click **Start mic**, the page and the office PC find each other by swapping a few locked notes through a public message board (ntfy.sh). Only the two of them have the key.
+2. **The page asks to connect.** When you click **Start mic**, the page and the office PC find each other by swapping a few locked notes through a public message board (ntfy.sh). Only the two of them have the key. If the message board doesn't work on your network, you carry the last note over yourself: that is the reply code.
 3. **Your voice goes straight across.** Once they've found each other, the sound travels directly between the two, encrypted. It doesn't pass through the message board, and AnyDesk isn't involved.
 4. **A virtual cable makes it a microphone.** The office PC plays your voice into VB-CABLE, which works like a cable from a speaker to a microphone socket. Whatever goes in at *CABLE Input* comes out at *CABLE Output*, and Slack listens there.
 
@@ -137,6 +137,7 @@ You hear the other people through AnyDesk, as you do now. Remote Mic only carrie
 - **The two sides:** the sender is a static page (`mic/index.html`) on GitHub Pages. The receiver (`mic/receive.html`) runs in a WebView2 window hosted by `remote-mic.ps1`, a PowerShell tray app.
 - **The code:** 26 random characters (130 bits), placed after the `#` in the link. Browsers don't send that part to the web server, so GitHub never receives it. HKDF-SHA-256 turns the code into two things: the ntfy topic name and an AES-256-GCM key.
 - **Finding each other (signaling):** both sides listen to the topic over server-sent events. The receiver announces `ready`, the page sends a WebRTC `offer`, the receiver returns an `answer`, and either side can end with `bye`. Each message is compressed, encrypted with the key and sent with caching off. Messages more than 5 minutes old are ignored.
+- **Without ntfy:** *Copy mic link* also puts the receiver's own WebRTC offer in the link. If ntfy refuses the page's messages or no answer comes, the page answers that offer and shows its answer, encrypted with the same key, as the reply code. While it waits for the code to be pasted, it keeps offering the receiver's addresses to the browser again, so that routers stay open for the reply.
 - **The sound:** a one-way WebRTC audio track, encrypted with DTLS-SRTP. The certificate fingerprints travel inside the encrypted messages, so ntfy can't put itself in the middle. The browser does the noise suppression, echo cancellation and volume control.
 - **Getting through routers:** each side asks a STUN server for its public address, then they try to connect directly (ICE). There is no TURN relay, so a network that blocks direct connections stops it.
 - **Into the apps:** the receiver plays the track to *CABLE Input* with `setSinkId`. If no cable is found, it stays muted instead of playing your voice through the office speakers.
