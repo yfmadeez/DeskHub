@@ -29,6 +29,12 @@
         <div class="meter"><div id="level"></div></div>
       </div>
       <p class="notice" id="warning" hidden></p>
+      <div id="replyPanel" class="step" hidden>
+        <b>One more step</b>
+        <p>Copy this code, then paste it into <b>Remote Mic</b> on your remote computer, under "Reply code".</p>
+        <textarea id="replyCode" readonly rows="2"></textarea>
+        <button id="copyReply" class="primary big">Copy reply code</button>
+      </div>
       <button id="connect" class="primary big">Start mic</button>
       <button id="mute" class="big" disabled>Mute</button>
       <label class="field">Microphone

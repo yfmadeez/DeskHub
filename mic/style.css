@@ -12,6 +12,9 @@ h1 { margin: 0; font-size: 20px; }
 .field { display: block; margin: 16px 0 8px; font-weight: 600; }
 .field input, .field select { display: block; width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; font: inherit; font-weight: 400; border: 1px solid #c4c7cc; border-radius: 6px; background: #fff; }
 #codeIn { font-family: Consolas, monospace; }
+.step { border: 1px solid #1a73e8; border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; }
+.step p { margin: 6px 0; }
+textarea { display: block; width: 100%; box-sizing: border-box; padding: 8px; margin-bottom: 8px; font: 11px Consolas, monospace; border: 1px solid #c4c7cc; border-radius: 6px; resize: none; }
 label { display: inline-block; margin: 0 14px 4px 0; }
 button { padding: 8px 14px; font: inherit; border: 1px solid #c4c7cc; border-radius: 6px; background: #fff; cursor: pointer; margin-right: 6px; }
 button.primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }
