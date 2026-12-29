@@ -78,7 +78,13 @@ async function loudest(p) {
   await page2.goto(copied);
   await page2.click('#connect');
   await until(page2, /One more step/);
-  await receiver.fill('#replyIn', await page2.inputValue('#replyCode'));
+  // The app finds the code in the Windows clipboard, and ignores other text there
+  const { execFileSync } = require('child_process');
+  const setClipboard = (t) => execFileSync('powershell', ['-NoProfile', '-Command', `Set-Clipboard -Value '${t}'`]);
+  setClipboard('QUJD'.repeat(100));
+  await receiver.waitForTimeout(1500);
+  assert(/^Ready/.test(await text(receiver)), 'other text in the clipboard is ignored');
+  setClipboard(await page2.inputValue('#replyCode'));
   await until(page2, /mic is live/);
   await until(receiver, /^Connected/);
   assert(await loudest(receiver) > 5, 'the receiver hears the mic after pairing with a reply code');
@@ -86,7 +92,7 @@ async function loudest(p) {
   await until(page2, /ended the connection/);
   const log = (await receiver.evaluate(() => logLines.join('\n'))) + (await page2.evaluate(() => logLines.join('\n')));
   console.log(log);
-  assert(/reply code: accepted/.test(log), 'the debug log follows the pairing');
+  assert(/reply code: found in the clipboard[^]*reply code: accepted/.test(log), 'the debug log follows the pairing');
   assert(!/\d+\.\d+\.\d+\.\d+|deskhub-[0-9a-f]{6}/.test(log), 'the debug log has no addresses or topic');
   console.log('OK');
   process.exit(0);

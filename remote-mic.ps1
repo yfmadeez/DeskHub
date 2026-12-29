@@ -126,6 +126,7 @@ $web.add_CoreWebView2InitializationCompleted({
     $core.add_WebMessageReceived({
         param($s, $e)
         $m = $e.TryGetWebMessageAsString() | ConvertFrom-Json
+        if ($null -ne $m.waiting) { $script:waiting = $m.waiting; $script:clipSeen = 0; return }
         $icon = $icons[$m.state]
         if ($icon) { $tray.Icon = $icon; $form.Icon = $icon }
         $text = "Remote Mic: $($m.text)"
@@ -151,9 +152,29 @@ $onSession = [Microsoft.Win32.SessionSwitchEventHandler] {
 }
 $form.add_Load({ [Microsoft.Win32.SystemEvents]::add_SessionSwitch($onSession) })
 
+# Remote desktop apps share the clipboard, so a reply code that is copied where you sit arrives here
+# by itself. The clipboard is read only while a copied link waits for its reply code, only when it
+# changed, and only text that looks like such a code goes to the page, which checks that it is one.
+$script:waiting = $false
+$script:clipSeen = 0
+$clip = $null
+try {
+    $clip = Add-Type -Name Clip -Namespace DeskHub -PassThru -MemberDefinition '[DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();'
+} catch { }   # not allowed on this PC: pasting the code still works
+function Read-ReplyCode {
+    $now = $clip::GetClipboardSequenceNumber()
+    if ($now -eq $script:clipSeen) { return }
+    try { $text = [Windows.Forms.Clipboard]::GetText() } catch { return }   # in use by another app: try again
+    $script:clipSeen = $now
+    if ($text -match '^\s*[A-Za-z0-9+/=]{200,6000}\s*$') { $web.CoreWebView2.PostWebMessageAsString("reply:$($text.Trim())") }
+}
+
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 300
-$timer.add_Tick({ if ($showSignal.WaitOne(0)) { Show-Window } })
+$timer.add_Tick({
+    if ($showSignal.WaitOne(0)) { Show-Window }
+    if ($script:waiting -and $clip) { Read-ReplyCode }
+})
 $timer.Start()
 
 # WebView2 only starts in a window that is shown, so a hidden start keeps it transparent until then.

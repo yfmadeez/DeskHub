@@ -178,7 +178,8 @@ async function connectByHand() {
   }
   if (!current()) return;
   $('replyPanel').hidden = false;
-  setStatus('busy', 'One more step: copy the reply code and paste it into Remote Mic on the remote computer.');
+  setStatus('busy', 'One more step: Remote Mic on the remote computer needs the reply code.');
+  copyReply();
   // The browser stops knocking on the other side's door after some seconds, and most routers only let
   // the other side in while it does. So start again regularly until the code was pasted. An address that
   // the browser already has is ignored, so give each one a new label (the "foundation") every time.
@@ -258,11 +259,14 @@ $('mute').onclick = () => {
   if (mic) mic.enabled = !muted;
   if (connected()) onConnected(); else statusChanged();
 };
-$('copyReply').onclick = async () => {
-  await navigator.clipboard.writeText($('replyCode').value).catch(() => { $('replyCode').select(); document.execCommand('copy'); });
-  $('copyReply').textContent = 'Copied';
-  setTimeout(() => { $('copyReply').textContent = 'Copy reply code'; }, 1500);
-};
+async function copyReply() {
+  const ok = await navigator.clipboard.writeText($('replyCode').value)
+    .then(() => true, () => { $('replyCode').select(); return document.execCommand('copy'); });
+  log(`reply code: ${ok ? 'copied' : 'not copied'}`);
+  $('copyReply').textContent = ok ? 'Copied' : 'Not copied. Click here.';
+  setTimeout(() => { $('copyReply').textContent = 'Copy reply code'; }, ok ? 1500 : 6000);
+}
+$('copyReply').onclick = copyReply;
 $('micSelect').onchange = (ev) => { save('micId', ev.target.value); switchMic(); };
 $('optNoise').onchange = (ev) => { save('noise', ev.target.checked); switchMic(); };
 $('optEcho').onchange = (ev) => { save('echo', ev.target.checked); switchMic(); };

@@ -240,7 +240,10 @@ function makeConnection(onLost) {
 function gathered(conn) {
   return new Promise((done) => {
     const began = Date.now();
+    let over = false;
     const resolve = () => {
+      if (over) return;
+      over = true;
       log(`own addresses after ${Date.now() - began} ms (${conn.iceGatheringState}): ${addressKinds(conn.localDescription ? conn.localDescription.sdp : '')}`);
       done();
     };
