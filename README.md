@@ -98,13 +98,14 @@ AnyDesk lets you hear the office PC, but doesn't send your microphone to it. Rem
 1. Connect to the office PC and open **Remote Mic** (Start menu or tray icon).
 2. Click **Copy mic link** and paste the link into a browser where you are sitting. Or scan the QR code with your phone and use the phone as the mic.
 3. Click **Start mic** and allow the microphone.
+4. If the page shows a **reply code**, copy it and paste it into Remote Mic on the office PC, under *Reply code*. This happens on networks where the two sides can't find each other by themselves.
 
 Where you sit, nothing is installed and there's no sign-in, so this also works on a shared computer that is wiped after each use. Close the page to turn the mic off.
 
 - **The link is a key.** Anyone who has it can connect, so keep it private. Locking the office PC ends the connection and makes a new link. For your own phone or home computer, tick **Keep the same link** and bookmark it.
 - **Use headphones** if people hear an echo.
 - **Privacy:** the sound goes directly between the two computers, encrypted, and is never stored. To find each other they swap a few encrypted messages through [ntfy.sh](https://ntfy.sh), which can't read them, and ask Google's STUN server for their internet address.
-- **Strict networks:** some company or public networks block direct connections. The page tells you if that happens; your phone on mobile data usually still works.
+- **Strict networks:** if ntfy.sh doesn't work on a network, the reply code takes its place, but only with a link from **Copy mic link**, not with the QR code. Some company or public networks also block direct connections. The page tells you if that happens; your phone on mobile data usually still works.
 - **Tray icon:** green = connected, grey = waiting, orange = connecting, red = needs attention.
 
 ### How it works, in simple terms

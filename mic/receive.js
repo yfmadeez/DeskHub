@@ -14,6 +14,7 @@ const player = $('player');
 let session = '';              // the call being answered
 let lastReady = 0;
 let readyTimer = null;
+let waiting = null;            // { s, conn }: the connection that the last copied link offers
 const seen = new Set();        // calls already answered
 
 function statusChanged(state, text) {
@@ -21,6 +22,7 @@ function statusChanged(state, text) {
 }
 
 function onConnected() {
+  $('replyNote').textContent = '';
   if (player.sinkId) setStatus('live', 'Connected. Apps here can hear your mic.');
   else setStatus('error', 'Connected, but there is no virtual cable to play into.');
 }
@@ -32,6 +34,55 @@ function link() {
   if (server !== DEFAULT_SERVER) p.set('s', server);
   if (stun !== DEFAULT_STUN) p.set('u', stun);
   return `${page}#${p}`;
+}
+
+// The copied link also carries this side of a connection, for networks without the pairing server.
+// The QR code does not, because it would become too dense to scan.
+async function linkWithOffer() {
+  dropWaiting();
+  const s = crypto.randomUUID().slice(0, 8);
+  const conn = makeConnection(() => {
+    byHand = false;
+    endCall();
+    waitForCall();
+    $('replyNote').textContent = 'The connection was lost, or one of the networks blocks direct connections. Click "Copy mic link" to try again.';
+  });
+  waiting = { s, conn };
+  conn.addEventListener('track', (ev) => { if (conn === pc) play(new MediaStream([ev.track])); });
+  conn.addTransceiver('audio', { direction: 'recvonly' });
+  // Closes at once when the other side stops, which the pairing server would otherwise tell us.
+  conn.createDataChannel('end').addEventListener('close', () => { if (conn === pc) { byHand = false; endCall(); waitForCall(); } });
+  await conn.setLocalDescription(await conn.createOffer());
+  await gathered(conn);
+  return `${link()}&o=${await packText(JSON.stringify({ s, sdp: conn.localDescription.sdp }))}`;
+}
+
+function dropWaiting() {
+  if (waiting) waiting.conn.close();
+  waiting = null;
+}
+
+async function useReply(text) {
+  let msg;
+  try {
+    msg = await unseal(text.replace(/\s+/g, ''), channel.key);
+  } catch (e) {
+    $('replyNote').textContent = 'That is not a complete reply code for this link. Copy it again on the mic page.';
+    return;
+  }
+  if (!waiting || msg.s !== waiting.s) {
+    $('replyNote').textContent = 'That reply code belongs to an older link. Click "Copy mic link" and open the new link where you are sitting.';
+    return;
+  }
+  const { conn } = waiting;
+  waiting = null;
+  clearTimeout(readyTimer);
+  endCall();
+  pc = conn;
+  byHand = true;
+  $('replyNote').textContent = '';
+  setStatus('busy', 'Connecting to your mic…');
+  await conn.setRemoteDescription({ type: 'answer', sdp: msg.sdp }).catch((e) => setStatus('error', 'Could not use the reply code: ' + e.message));
 }
 
 function drawLink() {
@@ -50,6 +101,7 @@ function drawLink() {
 
 // The saved link is used only while "Keep the same link" is on.
 async function useLink(c) {
+  dropWaiting();
   code = c;
   save('code', load('keep', false) ? code : '');
   lastReady = 0;
@@ -63,8 +115,10 @@ async function makeNewLink() {
 }
 
 async function hangUp() {
+  dropWaiting();
   clearTimeout(readyTimer);
-  if (pc) await send({ kind: 'bye' }).catch(() => {});
+  if (pc && !byHand) await send({ kind: 'bye' }).catch(() => {});
+  byHand = false;
   endCall();
 }
 
@@ -78,10 +132,11 @@ function endCall() {
 // ---------- answering ----------
 
 function onChannelOpen() {
-  if (!connected()) waitForCall();
+  if (!connected() && !byHand) waitForCall();
 }
 
 function onMessage(msg) {
+  if (byHand) return;
   if (msg.kind === 'offer' && !seen.has(msg.s)) {
     seen.add(msg.s);
     answer(msg);
@@ -164,9 +219,14 @@ async function setOutput(id) {
 // ---------- window ----------
 
 $('copyLink').onclick = async () => {
-  await navigator.clipboard.writeText(link());
+  await navigator.clipboard.writeText(await linkWithOffer());
   $('copyLink').textContent = 'Copied';
   setTimeout(() => { $('copyLink').textContent = 'Copy mic link'; }, 1500);
+};
+$('replyIn').oninput = (ev) => {
+  const text = ev.target.value;
+  ev.target.value = '';
+  useReply(text);
 };
 $('newLink').onclick = makeNewLink;
 $('keep').checked = load('keep', false);

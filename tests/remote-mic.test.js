@@ -10,6 +10,7 @@ const { chromium } = require('playwright-core');
 const assert = require('assert');
 
 const listeners = {};
+let refusing = false;
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -17,6 +18,8 @@ http.createServer((req, res) => {
     const file = path.join(__dirname, '..', 'mic', url.pathname.slice('/mic/'.length) || 'index.html');
     res.setHeader('Content-Type', { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(file)]);
     res.end(fs.readFileSync(file));
+  } else if (req.method === 'POST' && refusing) {
+    res.writeHead(403).end();
   } else if (req.method === 'POST') {
     let body = '';
     req.on('data', (d) => { body += d; });
@@ -66,6 +69,19 @@ async function loudest(p) {
   await receiver.evaluate(() => makeNewLink());
   await until(sender, /ended the connection/);
   assert.notStrictEqual(await receiver.evaluate(() => link()), link);
+
+  // The same again on a network where the pairing server refuses everything: with a reply code
+  refusing = true;
+  const page2 = await edge.newPage();
+  await page2.goto(await receiver.evaluate(() => linkWithOffer()));
+  await page2.click('#connect');
+  await until(page2, /One more step/);
+  await receiver.fill('#replyIn', await page2.inputValue('#replyCode'));
+  await until(page2, /mic is live/);
+  await until(receiver, /^Connected/);
+  assert(await loudest(receiver) > 5, 'the receiver hears the mic after pairing with a reply code');
+  await receiver.evaluate(() => makeNewLink());
+  await until(page2, /ended the connection/);
   console.log('OK');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
