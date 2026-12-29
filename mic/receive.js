@@ -22,6 +22,11 @@ function statusChanged(state, text) {
   if (window.chrome && chrome.webview) chrome.webview.postMessage(JSON.stringify({ state, text }));
 }
 
+// While a copied link waits for its reply code, remote-mic.ps1 looks for the code in the clipboard.
+function watchClipboard(on) {
+  if (window.chrome && chrome.webview) chrome.webview.postMessage(JSON.stringify({ waiting: on }));
+}
+
 function onConnected() {
   $('replyNote').textContent = '';
   if (player.sinkId) setStatus('live', 'Connected. Apps here can hear your mic.');
@@ -59,12 +64,22 @@ async function linkWithOffer() {
   await gathered(conn);
   mine.link = `${link()}&o=${await packText(JSON.stringify({ s, sdp: conn.localDescription.sdp }))}`;
   if (mine !== waiting) throw new Error('A new link was made meanwhile.');
+  watchClipboard(true);
   return mine.link;
 }
 
 function dropWaiting() {
   if (waiting) waiting.conn.close();
   waiting = null;
+  watchClipboard(false);
+}
+
+// Text from the clipboard may be anything, so ignore it unless it is the reply to the current link.
+async function useCopiedReply(text) {
+  const msg = await unseal(text, channel.key).catch(() => null);
+  if (!msg || msg.kind !== 'reply' || !waiting || msg.s !== waiting.s) return;
+  log('reply code: found in the clipboard');
+  await useReply(text);
 }
 
 async function useReply(text) {
@@ -84,6 +99,7 @@ async function useReply(text) {
   log(`reply code: accepted, the other side's addresses: ${addressKinds(msg.sdp)}`);
   const { conn } = waiting;
   waiting = null;
+  watchClipboard(false);
   clearTimeout(readyTimer);
   endCall();
   pc = conn;
@@ -270,6 +286,7 @@ async function start() {
   navigator.mediaDevices.addEventListener('devicechange', refreshOutputs);
   if (window.chrome && chrome.webview) {
     chrome.webview.addEventListener('message', async (ev) => {
+      if (ev.data.startsWith('reply:')) await useCopiedReply(ev.data.slice(6));
       if (ev.data !== 'locked') return;
       if (load('keep', false)) { await hangUp(); waitForCall(); } else await makeNewLink();
     });
